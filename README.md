@@ -7,10 +7,11 @@ who run models at home or for a small team and want a proper chat page for them.
 
 It is a self-hosted web app, written in Python with Streamlit, that talks to your models in one of
 two ways: directly to any server with an OpenAI-compatible API (`/v1/models` and streaming
-`/v1/chat/completions`), or through **rig-gateway**, a companion project that puts several machines
-behind one address. With a Google Cloud project behind it, several people can sign in, and each
-one's saved chats and attachments are encrypted with a key that only they hold. Without any cloud
-it runs on your own computer, for one person, and keeps chats only while the browser tab is open.
+`/v1/chat/completions`), or through **[rig-gateway](https://github.com/atessier/rig-gateway)**, a companion
+project that puts several machines behind one address. With a Google Cloud project behind it,
+several people can sign in, and each one's saved chats and attachments are encrypted with a key
+that only they hold. Without any cloud it runs on your own computer, for one person, and keeps
+chats only while the browser tab is open.
 
 It is a proof of concept and has not had an independent security audit.
 
@@ -65,9 +66,10 @@ What the encryption does and does not do:
        '---- chats ---> model engines     llama.cpp or any other OpenAI-compatible server
 ```
 
-rig-gateway and rig-switch are separate projects, and optional: aiui can also talk to one or more
-model servers directly. That gives you the chat, without the tools and the other rig-gateway
-features above.
+[rig-gateway](https://github.com/atessier/rig-gateway) and
+[rig-switch](https://github.com/atessier/rig-switch) are separate projects, and optional: aiui can also
+talk to one or more model servers directly. That gives you the chat, without the tools and the
+other rig-gateway features above.
 
 **The MCP tool server is not published.** The author's installation has one for web search, page
 search and image making, and it is not part of this repository or available elsewhere. Without it
