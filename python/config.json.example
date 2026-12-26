@@ -1,0 +1,5 @@
+{
+  "gcp_project": "SET_GCP_PROJECT_NUMBER",
+  "secret_auth": "auth_genchat",
+  "secret_allowed_emails": "auth_allowemail"
+}

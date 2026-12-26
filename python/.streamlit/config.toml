@@ -1,0 +1,54 @@
+# Read because it sits next to hub.py, in the image and on a dev machine alike.
+[server]
+# Serves python/static/ at /app/static/: the paused page (idle.py) must load
+# without opening a connection to the app.
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"         # no Deploy button and no menu
+
+# The look: "B · Pro console". Everything a theme option can say is said here;
+# only the rest is CSS (static/theme.css).
+[theme]
+base = "dark"
+primaryColor = "#3DD6B5"                # accent
+backgroundColor = "#0B0E13"             # page
+secondaryBackgroundColor = "#161B24"    # raised: inputs, boxes
+textColor = "#E6EAF0"
+linkColor = "#3DD6B5"
+borderColor = "#2A3341"                 # around controls (strong)
+showWidgetBorder = true
+showSidebarBorder = true
+greenColor = "#34D399"                  # status ok
+orangeColor = "#F5A524"                 # warning
+yellowColor = "#F5A524"
+codeBackgroundColor = "#10141B"
+codeTextColor = "#C3CAD6"
+baseRadius = "8px"
+buttonRadius = "8px"
+baseFontSize = 15
+font = "'IBM Plex Sans', system-ui, sans-serif"
+codeFont = "'JetBrains Mono', ui-monospace, monospace"
+codeFontSize = "12px"
+headingFontSizes = ["1.5rem", "1.3rem", "1.15rem", "1rem", "1rem", "1rem"]
+
+[theme.sidebar]
+backgroundColor = "#10141B"             # sidebar and panels
+secondaryBackgroundColor = "#161B24"
+borderColor = "#1E2530"
+
+# Served by the app itself (static/fonts, licence beside them): no request to a font host.
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/IBMPlexSans-Regular.woff2"
+weight = "400"
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/IBMPlexSans-Bold.woff2"
+weight = "700"
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/JetBrainsMono-Regular.woff2"
+weight = "400"

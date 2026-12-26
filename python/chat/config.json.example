@@ -1,0 +1,15 @@
+{
+  "model": "SET_MODEL_NAME",
+
+  "_comment_llm_backends": "LLM backends tried in order. There is no default: without this, LLM_BACKENDS or AIUI_GATEWAY_URL the app says what to set. Each entry is an OpenAI-compatible URL plus where its key lives: {\"url\": \"http://HOST:PORT/v1\", \"label\": \"name\", \"key_env\": \"ENV_VAR_NAME\"} or {\"url\": ..., \"secret\": \"SECRET_NAME\", ...} read from Secret Manager (needs gcp_project). The first backend answering GET /v1/models wins and is cached for 60 s. Or set the whole list via the LLM_BACKENDS env var (JSON).",
+  "_comment_model_capabilities": "Optional glob -> capability list per model name, e.g. {\"*vl*\": [\"vision\"], \"qwen4*\": [\"thinking\", \"vision\"]}. OpenAI-compatible /v1/models reports no capabilities, so this drives whether images are sent and the thinking toggle appears.",
+  "model_capabilities": {},
+
+  "gcp_project": "SET_GCP_PROJECT_NUMBER",
+  "secret_firebase_config": "FIREBASE_CONFIG",
+  "secret_auth": "auth_genchat",
+  "secret_allowed_emails": "auth_allowemail",
+
+  "_comment_gcs": "Bucket for chat attachments. Omit it and pasted images last only for the browser session; document text is kept either way.",
+  "gcs_bucket": ""
+}

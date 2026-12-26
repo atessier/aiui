@@ -1,0 +1,26 @@
+# Keep the build context small — .venv alone is ~900MB.
+# Patterns are anchored to the context root, so "**/" is required to match
+# nested paths (a bare "config.json" would only match the top-level file).
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+
+# Local config (also gitignored) must never reach the image:
+# session_store.load_config() reads the environment on Cloud Run instead.
+**/config.json
+**/.streamlit/secrets.toml
+
+# Not part of the hub image
+debate/
+python/scraper/
+python/search_cli/
+.idea/
+.claude/
+.git/
+*.md
+start.sh
+
+# This machine's addresses
+python/tests/live_guard.local

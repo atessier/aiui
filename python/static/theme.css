@@ -1,0 +1,233 @@
+/* What .streamlit/config.toml cannot say. Selectors: data-testid, st-key-OUR_KEY
+   and our own aiui-* classes; never Streamlit's generated class names.
+   No less-than sign anywhere, not even in a comment: before a letter it makes the
+   sanitizer of st.html() throw the whole style away. */
+
+/* Text: 1.6 lines, and never dimmer than #AEB6C4. Streamlit draws captions at 60 %
+   opacity: with 1, they have the very colour that is written here and below. */
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] li { line-height: 1.6; }
+[data-testid="stCaptionContainer"] { color: #AEB6C4; opacity: 1; }
+
+/* Every button and page link is at least 44 px high, to be hit with a thumb. */
+[data-testid^="stBaseButton-secondary"],
+[data-testid^="stBaseButton-primary"],
+[data-testid="stBaseButton-tertiary"],
+[data-testid="stPageLink-NavLink"],
+[data-testid="stSidebarNavLink"] { min-height: 44px; }
+
+/* Text inputs, selects and toggles are 44 px high too. */
+[data-testid="stTextInputRootElement"],
+[data-testid="stSelectbox"] [role="group"] { height: 44px; }
+[data-testid="stCheckbox"], [data-testid="stCheckbox"] label { min-height: 44px; }
+
+/* Text on an accent button is the page colour. */
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseButton-primaryFormSubmit"] { color: #0B0E13; }
+
+/* The bar at the top has the page's colour, without a gradient. */
+[data-testid="stHeader"] { background: #0B0E13; }
+
+/* The AI notice under the chat input: one quiet line, close to the input. */
+.st-key-ai_notice [data-testid="stCaptionContainer"] { text-align: center; font-size: 12px; }
+
+/* --- sidebar --- */
+
+/* The app's name, with its underscore in the accent. */
+.aiui-brand { font: 700 28px/1.4 'JetBrains Mono', ui-monospace, monospace; color: #E6EAF0; }
+.aiui-brand span { color: #3DD6B5; }
+
+/* Section labels: PINNED, RECENT, MACHINES, and those of the folds, MODEL and MAP. */
+[class*="st-key-aiui_section_"] [data-testid="stCaptionContainer"] p,
+[class*="st-key-aiui_fold_"] summary p {
+  font: 11px/1.6 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.08em;
+  color: #8A94A6; margin: 0; }
+
+/* Their space: 16 px above and 6 px below, less the 4 px gap of the list they are
+   in; MACHINES stands in the sidebar itself, whose gap is the space above. */
+[class*="st-key-aiui_section_"] { padding: 12px 0 2px; }
+.st-key-aiui_section_machines { padding-top: 0; }
+[class*="st-key-aiui_section_"] [data-testid="stCaptionContainer"] { margin: 0; }
+
+/* The admin sections of the sidebar (Machines, Users) and the sections of the
+   Account page have the same label; the text stays as written for screen readers. */
+[data-testid="stSidebar"] [data-testid="stHeading"] h3,
+.st-key-aiui_account [data-testid="stHeading"] h3 {
+  font: 11px/1.6 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.08em;
+  text-transform: uppercase; color: #8A94A6; padding: 0 0 6px; margin: 0; }
+
+/* A chat's row: flat, and lighter under the mouse or when its chat is the one shown. */
+[class*="st-key-aiui_row_"], [class*="st-key-aiui_shown_"] { border-radius: 6px; }
+[class*="st-key-aiui_row_"]:hover, [class*="st-key-aiui_shown_"] { background: #1A212C; }
+
+/* The chat's name fills its row, from the left. */
+[data-testid="stSidebar"] [class*="_open_"] button { padding: 0 8px; justify-content: flex-start; }
+[data-testid="stSidebar"] [class*="_open_"] button > *, [data-testid="stSidebar"] [class*="_open_"] button > * > * {
+  width: 100%; justify-content: flex-start; text-align: left; }
+
+/* Its pin and delete buttons: small, side by side. */
+[class*="st-key-aiui_row_"] [class*="_pin_"] button, [class*="st-key-aiui_row_"] [class*="_del_"] button,
+[class*="st-key-aiui_shown_"] [class*="_pin_"] button, [class*="st-key-aiui_shown_"] [class*="_del_"] button {
+  min-width: 32px; padding: 0 6px; }
+
+/* A machine's card: dot, CA-x, the model it runs. */
+.aiui-card { display: flex; align-items: center; gap: 8px; padding: 8px 12px; margin-bottom: 8px;
+  background: #161B24; border: 1px solid #1E2530; border-radius: 12px;
+  font: 12px/1.6 'JetBrains Mono', ui-monospace, monospace; color: #C3CAD6; }
+.aiui-card b { font-weight: 400; color: #3DD6B5; white-space: nowrap; }
+.aiui-card span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The status dot of a card or of the model chip: off, running, needs attention. */
+.aiui-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #8A94A6; }
+.aiui-dot.aiui-ok { background: #34D399; }
+.aiui-dot.aiui-warn { background: #F5A524; }
+
+/* --- chat --- */
+
+/* A chip: the model in the header, a source under an answer. */
+.aiui-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px;
+  background: #161B24; border: 1px solid #2A3341; border-radius: 6px;
+  font: 12px/1.6 'JetBrains Mono', ui-monospace, monospace; color: #C3CAD6; }
+.aiui-chip b { font-weight: 400; color: #3DD6B5; }
+.aiui-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* A page that was only in search results, not opened: no fill, a dashed line, muted. */
+.aiui-chip.aiui-found { background: transparent; border-style: dashed; color: #8A94A6; }
+
+/* The label column of a message: "you" and, in the accent, "ai". */
+.aiui-who { font: 12px/24px 'JetBrains Mono', ui-monospace, monospace; color: #8A94A6; }
+.aiui-who.aiui-ai { color: #3DD6B5; }
+
+/* The technical lines of a message: its tool steps, the line under the answer. */
+[class*="st-key-aiui_message_"] [data-testid="stCaptionContainer"],
+[class*="st-key-aiui_message_"] [data-testid="stCaptionContainer"] p {
+  font: 12px/1.6 'JetBrains Mono', ui-monospace, monospace; color: #8A94A6; }
+
+/* The input's attach and send buttons can be hit with a thumb. */
+[data-testid="stChatInputFileUploadButton"] button,
+[data-testid="stChatInputSubmitButton"] { min-width: 44px; min-height: 44px; }
+
+/* The send button when there is something to send. */
+[data-testid="stChatInputSubmitButton"]:not(:disabled) { background: #3DD6B5; color: #0B0E13; }
+
+/* The context meter under the input: "used / max", then a thin bar. */
+.aiui-meter { display: flex; align-items: center; gap: 12px; white-space: nowrap;
+  font: 11px/1.6 'JetBrains Mono', ui-monospace, monospace; color: #8A94A6; }
+.aiui-meter div { flex: 1; height: 3px; background: #2A3341; border-radius: 2px; overflow: hidden; }
+.aiui-meter i { display: block; height: 3px; }
+
+/* The meter's "compact" button. */
+.st-key-compact_btn button p { font: 11px/1.6 'JetBrains Mono', ui-monospace, monospace; }
+
+/* --- the other pages --- */
+
+/* The card of the sign-in, request and key screens, and an app's card on Home. */
+.st-key-aiui_gate, [class*="st-key-aiui_card_"] {
+  background: #10141B; border-color: #1E2530; border-radius: 12px; }
+
+/* The first of the two is in the middle, a third of the way down; the space above it
+   gives way when the card would not fit under it. 3.75rem is the bar at the top. */
+[data-testid="stMainBlockContainer"]:has(.st-key-aiui_gate) {
+  display: flex; flex-direction: column; box-sizing: border-box; height: 100dvh; padding: 3.75rem 16px 0; }
+[data-testid="stMainBlockContainer"]:has(.st-key-aiui_gate)::before {
+  content: ""; flex: 0 1 calc(33.3dvh - 3.75rem); }
+[data-testid="stMainBlockContainer"]:has(.st-key-aiui_gate) > [data-testid="stVerticalBlock"] {
+  flex: none; padding-bottom: 16px; }
+[data-testid="stLayoutWrapper"]:has(> .st-key-aiui_gate) { margin: 0 auto; }
+
+/* An app's card: its name, what it does, and a technical line. */
+.aiui-app h2 { font-size: 18px; margin: 0 0 6px; padding: 0; }
+.aiui-app p { margin: 0 0 12px; color: #C3CAD6; line-height: 1.6; }
+.aiui-app small { font: 11px/1.6 'JetBrains Mono', ui-monospace, monospace; color: #8A94A6; }
+
+/* An answer's tool steps: a line each, cut when it is too long for the box. Streamlit
+   pulls what follows a caption up by its paragraph's margin: without the margin the
+   pull goes too, or the lines are drawn over each other. */
+[class*="st-key-aiui_steps_"] [data-testid="stCaptionContainer"] { margin: 0; }
+[class*="st-key-aiui_steps_"] [data-testid="stCaptionContainer"] p {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
+
+/* What can be done with a chat on the Account page: small words, close together. */
+[class*="st-key-account_actions_"] button { padding: 0 6px; }
+[class*="st-key-account_actions_"] button p { font-size: 12px; }
+
+/* --- a phone: under 640 px, where Streamlit stacks columns ---
+   All of it is in this one block, the last of the file: a wider window has none of it. */
+@media (max-width: 639.98px) {
+
+/* The bottom of a chat: input, meter and notice, close together. */
+[data-testid="stBottomBlockContainer"] { padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
+[data-testid="stBottomBlockContainer"] > [data-testid="stVerticalBlock"] { gap: 0; }
+
+/* The input: its buttons beside the text and not under it, so one line high until
+   there is more text. */
+[data-testid="stChatInput"] > div { padding: 4px 8px; }
+[data-testid="stChatInput"] div:has(> div > [data-testid="stChatInputTextArea"]) { flex-wrap: nowrap; }
+[data-testid="stChatInput"] div:has(> [data-testid="stChatInputTextArea"]) { flex: 1; width: auto; order: 0; }
+[data-testid="stChatInputFileUploadButton"] button,
+[data-testid="stChatInputSubmitButton"] { min-width: 40px; min-height: 40px; width: 40px; height: 40px; }
+
+/* The meter and "compact" on one line. */
+[data-testid="stBottomBlockContainer"] [data-testid="stMarkdownContainer"]:has(.aiui-meter) { margin: 0; }
+
+/* The notice: one line, all of it when it is tapped. */
+.st-key-ai_notice [data-testid="stCaptionContainer"] { margin: 0; font-size: 11px; cursor: pointer; }
+.st-key-ai_notice [data-testid="stCaptionContainer"] p {
+  margin: 0; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-key-ai_notice [data-testid="stCaptionContainer"]:hover p { white-space: normal; }
+
+/* A card in front of the app: the whole width, but for 16 px on each side. */
+[data-testid="stLayoutWrapper"]:has(> .st-key-aiui_gate) { width: 100%; max-width: none; }
+
+/* The top of a chat: its name and the model in one row, which stays under the bar
+   (3.75rem high) while the messages scroll behind it. */
+[data-testid="stMainBlockContainer"]:has(.st-key-aiui_chat_head) { padding-top: 3.75rem; }
+[data-testid="stLayoutWrapper"]:has(> .st-key-aiui_chat_head) {
+  position: sticky; top: 3.75rem; z-index: 10; background: #0B0E13;
+  width: calc(100% + 2rem); max-width: none; margin: 0 -1rem; padding: 0 1rem; }
+.st-key-aiui_chat_head [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; }
+.st-key-aiui_chat_head [data-testid="stColumn"] { min-width: 0; width: auto; flex: 1 1 0; }
+.st-key-aiui_chat_head [data-testid="stColumn"]:last-child { flex: 0 1 auto; max-width: 50%; }
+
+/* In it, a long name or a long model is cut. */
+.st-key-aiui_chat_head [data-testid="stHorizontalBlock"] > [data-testid="stLayoutWrapper"],
+.st-key-aiui_chat_head [data-testid="stColumn"]:last-child [data-testid="stElementContainer"] {
+  flex: 0 1 auto; min-width: 0; }
+.st-key-aiui_chat_head [data-testid="stHeading"] [data-testid="stMarkdownContainer"] { margin: 0; }
+.st-key-aiui_chat_head h3 { font-size: 17px; padding: 0; }
+.st-key-aiui_chat_head h3, .st-key-aiui_chat_head .aiui-chip > span {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-key-aiui_chat_head .aiui-chip { max-width: 100%; vertical-align: middle; white-space: nowrap; }
+
+/* Account: a chat is a card and not a row of a table. */
+[data-testid="stLayoutWrapper"]:has(> [class*="st-key-account_rows_head"]) { display: none; }
+[class*="st-key-account_row_"] {
+  background: #10141B; border: 1px solid #1E2530; border-radius: 12px; padding: 4px 12px; }
+[class*="st-key-account_row_"] > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] {
+  display: grid; grid-template-columns: auto auto 1fr; gap: 0 8px; align-items: center; }
+[class*="st-key-account_row_"] [data-testid="stColumn"] { min-width: 0; width: auto; }
+[class*="st-key-account_row_"] [data-testid="stColumn"]:nth-child(2) { grid-column: 2 / -1; }
+[class*="st-key-account_row_"] [data-testid="stColumn"]:nth-child(3) { grid-column: 1 / 3; }
+[class*="st-key-account_row_"] [data-testid="stColumn"]:nth-child(5) { grid-column: 1 / -1; }
+[class*="st-key-account_row_"] [data-testid="stCheckbox"] label { align-items: center; }
+
+/* Its name, then "updated DATE TIME UTC · 4 msgs", then the buttons in one row. */
+[class*="st-key-account_row_"] [data-testid="stColumn"]:nth-child(2) [data-testid="stText"] span {
+  font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[class*="st-key-account_row_"] [data-testid="stColumn"]:nth-child(3) [data-testid="stText"],
+[class*="st-key-account_row_"] [data-testid="stColumn"]:nth-child(4) [data-testid="stText"],
+[class*="st-key-account_row_"] [data-testid="stColumn"]:nth-child(3) [data-testid="stText"] span,
+[class*="st-key-account_row_"] [data-testid="stColumn"]:nth-child(4) [data-testid="stText"] span {
+  font: 11px/1.6 'JetBrains Mono', ui-monospace, monospace; color: #8A94A6; white-space: pre; }
+[class*="st-key-account_row_"] [data-testid="stColumn"]:nth-child(3) [data-testid="stText"]::before {
+  content: "updated "; }
+[class*="st-key-account_row_"] [data-testid="stColumn"]:nth-child(4) [data-testid="stText"]::before {
+  content: "· "; }
+[class*="st-key-account_row_"] [data-testid="stColumn"]:nth-child(4) [data-testid="stText"]::after {
+  content: " msgs"; }
+[class*="st-key-account_actions_"] { flex-wrap: nowrap; justify-content: space-between; }
+
+/* The tables of the API keys scroll sideways in their own box. */
+.st-key-aiui_account [data-testid="stMarkdownContainer"] table {
+  display: block; max-width: 100%; overflow-x: auto; white-space: nowrap; }
+}

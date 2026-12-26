@@ -1,0 +1,28 @@
+# Sensitive config (API keys, Google OAuth client) — use config.json.example instead
+config.json
+
+# Streamlit's own secrets file — unused (auth lives in config.json), ignored just in case
+.streamlit/secrets.toml
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# ChromaDB data
+python/scraper/chroma_db/
+
+# Node
+node_modules/
+
+# IDE / tool local config
+.idea/
+.claude/
+
+# Misc
+.DS_Store
+
+# Addresses the tests must not reach (python/tests/live_guard.example)
+python/tests/live_guard.local

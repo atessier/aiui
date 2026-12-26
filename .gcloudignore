@@ -1,0 +1,17 @@
+# Keep manual `gcloud builds submit` uploads small (trigger builds clone from
+# GitHub and ignore this file). Mirrors .dockerignore plus the local venv.
+.git/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.log
+config.json
+.streamlit/secrets.toml
+python/scraper/chroma_db/
+debate/react*.js
+debate/babel.js
+.idea/
+.claude/
+
+python/tests/live_guard.local

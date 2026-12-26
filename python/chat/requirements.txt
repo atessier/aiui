@@ -1,0 +1,12 @@
+streamlit==1.68.0
+openai
+pillow
+requests
+pypdf
+python-docx
+google-cloud-firestore
+google-cloud-secret-manager
+google-cloud-storage
+Authlib>=1.3.2
+cryptography>=51
+mcp<2

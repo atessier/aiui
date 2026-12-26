@@ -1,0 +1,7 @@
+# Servers that a test must never reach. Copy to live_guard.local, beside this file,
+# and put yours in it: git ignores that name. One entry a line; # starts a comment.
+
+port 8080                   # a model server on this computer
+ports 9000-9001             # the gateway and its admin port
+192.0.2.10                  # another machine, whatever the port
+198.51.100.0/24             # a whole network

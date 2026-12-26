@@ -1,0 +1,174 @@
+# Cloud Build: build the hub image, push it to the BUILD project's Artifact
+# Registry ($PROJECT_ID), and deploy it to Cloud Run in $_TARGET_PROJECT.
+#
+# The project, region, tag and addresses under `substitutions` are EXAMPLES. Set
+# your own on the Cloud Build trigger, whose substitutions win over the ones here.
+#
+# Two containers share one network namespace: `hub` (the app) and `tailscale`
+# (the sidecar that puts the pod on the tailnet). In gateway mode every rig
+# call — gateway /v1 and /catalog, the admin API, the MCP tools — goes through
+# the sidecar's local HTTP proxy (AIUI_RIG_PROXY), so the hub never needs a
+# direct route to the rigs.
+steps:
+  # 1. Build the container image
+  - name: 'gcr.io/cloud-builders/docker'
+    dir: 'aiui'
+    args:
+      - 'build'
+      - '-t'
+      - '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/$_SERVICE_NAME:$_TAG'
+      - '.'
+
+  # 2. Push the container image to Artifact Registry (build project)
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/$_SERVICE_NAME:$_TAG'
+
+  # 3. Deploy to Cloud Run in $_TARGET_PROJECT as the service `aihub`, running
+  #    as aihub-run@$_TARGET_PROJECT. The build itself runs as
+  #    the service account set on the trigger, which needs
+  #    iam.serviceAccountUser on aihub-run@$_TARGET_PROJECT to deploy as it.
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -e   # otherwise a failed deploy still exits 0 via the trailing echo
+
+        echo "Deploying to Cloud Run in $_TARGET_PROJECT: service $_SERVICE_NAME (tag $_TAG)"
+
+        # The app reads AIUI_OWNERS as a comma list; _OWNERS is space-separated
+        # (see below). --set-env-vars splits on commas by default, so the hub's
+        # starts with ^;^, which makes ";" its separator (gcloud topic escaping).
+        # Not "@": every address has one.
+        OWNERS=$(echo "$_OWNERS" | tr ' ' ',')
+
+        # The Serper key and the OAuth/auth secrets are read from Secret
+        # Manager at runtime like the other credentials, so only the secret's
+        # NAME is passed here. A missing secret just disables that feature —
+        # the deploy still works.
+        # AIUI_GATEWAY_OWNER_KEY is the owner identity's key (the one created
+        # with --switch): the app uses it only for sessions whose
+        # signed-in address is in AIUI_OWNERS; every other session falls back
+        # to AIUI_GATEWAY_KEY. The secret must exist in $_TARGET_PROJECT before
+        # the first deploy.
+        # No --clear-secrets: it conflicts with --set-secrets.
+        #
+        # --timeout 3600s: Streamlit holds a websocket open for the life of a
+        #   tab, and the request timeout closes it (default 5 min).
+        # --session-affinity: keeps a browser tab on the instance holding its
+        #   st.session_state.
+        # --no-cpu-throttling: CPU is otherwise only allocated during requests,
+        #   which starves tailscaled's WireGuard keepalives between them and
+        #   drops the tunnel. Costs idle CPU time.
+        gcloud run deploy "$_SERVICE_NAME" \
+          --project "$_TARGET_PROJECT" \
+          --region "$_REGION" \
+          --platform managed \
+          --allow-unauthenticated \
+          --service-account "$_SERVICE_ACCOUNT@$_TARGET_PROJECT.iam.gserviceaccount.com" \
+          --max-instances 2 \
+          --timeout 3600s \
+          --session-affinity \
+          --no-cpu-throttling \
+          --container hub \
+            --image "$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/$_SERVICE_NAME:$_TAG" \
+            --port 8080 \
+            --memory 1Gi \
+            --cpu 1 \
+            --depends-on tailscale \
+            --set-secrets "AIUI_GATEWAY_KEY=$_GATEWAY_KEY_SECRET:latest,AIUI_GATEWAY_ADMIN_TOKEN=$_GATEWAY_ADMIN_TOKEN_SECRET:latest,AIUI_GATEWAY_OWNER_KEY=$_GATEWAY_OWNER_SECRET:latest" \
+            --set-env-vars "^;^GCP_PROJECT=$_TARGET_PROJECT;AIUI_GATEWAY_URL=$_GATEWAY_URL;AIUI_GATEWAY_ADMIN_URL=$_GATEWAY_ADMIN_URL;AIUI_MCP_URL=$_MCP_URL;AIUI_RIG_PROXY=$_RIG_PROXY;AIUI_OWNERS=$$OWNERS;SECRET_AUTH=$_SECRET_AUTH;SECRET_ALLOWED_EMAILS=$_SECRET_ALLOWED_EMAILS;SECRET_SERPER_KEY=$_SERPER_SECRET;GCS_BUCKET=$_GCS_BUCKET;AIUI_STORED_IN=$_STORED_IN" \
+          --container tailscale \
+            --image "$_TS_IMAGE" \
+            --memory 128Mi \
+            --cpu 0.25 \
+            --set-env-vars "TS_USERSPACE=true,TS_AUTH_ONCE=true,TS_OUTBOUND_HTTP_PROXY_LISTEN=:1055,TS_ENABLE_HEALTH_CHECK=true,TS_LOCAL_ADDR_PORT=0.0.0.0:9002,TS_HOSTNAME=$_TS_HOSTNAME,TS_EXTRA_ARGS=--advertise-tags=$_TS_TAG" \
+            --startup-probe "httpGet.path=/healthz,httpGet.port=9002,initialDelaySeconds=0,periodSeconds=5,timeoutSeconds=3,failureThreshold=12" \
+            --liveness-probe "httpGet.path=/healthz,httpGet.port=9002,periodSeconds=10,failureThreshold=3" \
+            --set-secrets "TS_AUTHKEY=$_TS_SECRET:latest"
+
+        # The Google OAuth redirect_uri must match the deployed URL. It is only
+        # known after the first deploy, so set it here and leave it alone after.
+        URL=$(gcloud run services describe "$_SERVICE_NAME" --project "$_TARGET_PROJECT" --region "$_REGION" --format='value(status.url)')
+        WANT="$$URL/oauth2callback"
+        # python3 is NOT guaranteed present in the cloud-sdk image (deploy 1 died
+        # here after a successful deploy); extract with tr/sed instead — the JSON
+        # is compacted first so the pattern is whitespace-insensitive.
+        HAVE=$(gcloud run services describe "$_SERVICE_NAME" --project "$_TARGET_PROJECT" --region "$_REGION" --format=json \
+                 | tr -d ' \n' \
+                 | sed -n 's/.*"name":"AUTH_REDIRECT_URI","value":"\([^"]*\)".*/\1/p')
+        if [ "$$HAVE" != "$$WANT" ]; then
+          echo "Setting AUTH_REDIRECT_URI=$$WANT"
+          gcloud run services update "$_SERVICE_NAME" --project "$_TARGET_PROJECT" --region "$_REGION" \
+            --update-env-vars "AUTH_REDIRECT_URI=$$WANT"
+        fi
+
+        echo ""
+        echo "Service URL : $$URL"
+        echo "Register this redirect URI on the OAuth client in secret $_SECRET_AUTH (project $_TARGET_PROJECT):"
+        echo "    $$WANT"
+
+images:
+  - '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/$_SERVICE_NAME:$_TAG'
+
+substitutions:
+  # Overridden by the triggers with $COMMIT_SHA / $BRANCH_NAME; a manual
+  # `gcloud builds submit` must pass --substitutions _TARGET_PROJECT=... too.
+  _TAG: manual
+  _BRANCH: dev
+  # Deploy target. Nothing outside the substitutions names a project or an
+  # email.
+  _TARGET_PROJECT: my-project
+  _REGION: us-central1
+  _REPOSITORY: aihub
+  _SERVICE_NAME: aihub
+  # Runtime SA name in $_TARGET_PROJECT (the deploy appends @$_TARGET_PROJECT).
+  _SERVICE_ACCOUNT: aihub-run
+  # Secret Manager secret NAMES in $_TARGET_PROJECT (values are created by the
+  # owner, never stored here).
+  _GATEWAY_KEY_SECRET: aihub-gateway-key
+  _GATEWAY_ADMIN_TOKEN_SECRET: aihub-gateway-admin-token
+  # Owner identity's key — mounted as AIUI_GATEWAY_OWNER_KEY, used only for
+  # sessions whose signed-in address is in AIUI_OWNERS.
+  _GATEWAY_OWNER_SECRET: aihub-gateway-key-owner
+  _SECRET_AUTH: auth_genchat
+  _SECRET_ALLOWED_EMAILS: auth_allowemail
+  _SERPER_SECRET: aiui-serper-key
+  # Bucket holding chat attachments (see python/attachments.py). Empty by
+  # default: each trigger sets its own project's bucket. Left empty, images
+  # live in the browser session only — nothing else breaks.
+  _GCS_BUCKET: ''
+  # Where the Account page says the chats are saved. Goes with _REGION and the
+  # database's region, for example "Google Cloud (Iowa)"; empty: "Google Cloud".
+  # No ";" (see the deploy step).
+  _STORED_IN: ''
+  # The gateway on the rig's tailnet address, reached through the sidecar.
+  _GATEWAY_URL: http://100.64.0.1:8110
+  _GATEWAY_ADMIN_URL: http://100.64.0.1:8111
+  _MCP_URL: http://100.64.0.1:8001
+  # The sidecar's local HTTP proxy — every rig call goes through it (gateway
+  # /v1, /catalog, admin API, MCP tools). Was _LLM_PROXY for direct mode,
+  # which gateway mode replaces: MODEL / ALLOWED_MODELS / LLM_PROXY are gone
+  # from the env because the catalogue in the gateway now decides the models.
+  _RIG_PROXY: http://localhost:1055
+  # Admin emails allowed to switch mode / see admin pages. SPACE-separated —
+  # a comma would split gcloud's --substitutions (the deploy converts spaces to commas).
+  _OWNERS: ''
+  # Pinned to a specific release (checked against Docker Hub on 2026-12-22;
+  # the newest stable tag then was v1.106.6) — :stable moves under us.
+  _TS_IMAGE: tailscale/tailscale:v1.106.6
+  # The sidecar's TS_AUTHKEY comes from the secret named here, in
+  # $_TARGET_PROJECT.
+  _TS_SECRET: aihub-ts-authkey
+  # Tailnet auth tag, one per environment. Limit it in the tailnet's access
+  # rules to the ports of the three addresses above.
+  _TS_TAG: tag:my-app
+  # Node hostname on the tailnet (TS_HOSTNAME in the sidecar — a documented
+  # env var of tailscale/tailscale). One per environment, so that two never
+  # collide.
+  _TS_HOSTNAME: my-app
+
+options:
+  logging: CLOUD_LOGGING_ONLY
