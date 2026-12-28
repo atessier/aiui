@@ -358,6 +358,20 @@ def image_markdown(text: str) -> str:
     return m.group(0) if m else ""
 
 
+# What fetch_search itself says is the matter. Only these words are taken over: the reason
+# is shown and logged, and the rest of an answer is not.
+_LISTINGS_REASONS = ("blocked by site", "login needed")
+
+
+def _no_listings(text: str) -> bool:
+    """The site was searched and has no such listing: an answer, not a failure."""
+    try:
+        said = json.loads(text)
+    except ValueError:
+        return False
+    return isinstance(said, dict) and said.get("no_results") is True
+
+
 def _listings_failure(text: str) -> tuple[str, str] | None:
     """(host, reason) when fetch_search answered that it could not read the site. It
     says so in its JSON and not as an MCP error, so it looked like a success."""
@@ -376,6 +390,8 @@ def _listings_failure(text: str) -> tuple[str, str] | None:
         reason = "rate limited"
     elif said.get("error"):
         reason = "site not supported"
+    elif said.get("reason") in _LISTINGS_REASONS:
+        reason = said["reason"]
     elif 200 in status:
         reason = "no listings recognized"
     elif http:
@@ -622,7 +638,9 @@ class Toolset:
             log_failed_fetch(name, failed[0] or _site(args), failed[1])
         if entry["kind"] == "image":
             step["image"] = image_markdown(text)
-        if step["ok"] and entry["kind"] in ("search", "listings"):
+        if step["ok"] and entry["kind"] == "listings" and _no_listings(text):
+            step["label"] += " (0 results)"     # and no host was found in it
+        elif step["ok"] and entry["kind"] in ("search", "listings"):
             found = found_hosts(text)
             if found:
                 step["found"] = found       # their hosts, and nothing else of a result

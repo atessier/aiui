@@ -48,6 +48,13 @@ LISTINGS = {
     "changed": ({"ok": False, "url": "https://changed.example/", "attempts": [
         {"tier": "browser", "status": 200, "ads_parsed": 0}]}, "changed.example",
         "no listings recognized"),
+    "refused": ({"ok": False, "reason": "blocked by site", "url": "https://refused.example/",
+        "attempts": [{"tier": "browser", "status": 200}]}, "refused.example", "blocked by site"),
+    "members": ({"ok": False, "reason": "login needed", "url": "https://members.example/",
+        "attempts": [{"tier": "browser", "status": 200}]}, "members.example", "login needed"),
+    "chatty": ({"ok": False, "reason": "SECRET", "url": "https://chatty.example/",
+        "attempts": [{"tier": "browser", "status": 200}]}, "chatty.example",
+        "no listings recognized"),
     "often": ({"rate_limited": True, "retry_after_s": 60, "attempts": []}, "often",
               "rate limited"),
     "unknown": ({"error": "no profile for unknown"}, "-", "site not supported"),
@@ -105,6 +112,14 @@ def test_a_site_that_gave_no_listings_is_not_a_success(toolset, capsys, site):
     assert failures(log) == [("universal_fetch__fetch_search", host, why)]
     assert "SECRET" not in log + repr(step)
     assert json.loads(text) == LISTINGS[site][0]            # the model has it all
+
+
+def test_no_such_listing_is_an_answer(toolset, capsys, monkeypatch):
+    monkeypatch.setitem(LISTINGS, "empty", ({"ok": True, "no_results": True, "count": 0, "ads": [],
+                                             "url": "https://empty.example/q/SECRET"}, "", ""))
+    text, step = toolset.run("universal_fetch__fetch_search", json.dumps({"site": "empty"}))
+    assert step == {"kind": "listings", "label": "Listings: empty (0 results)", "ok": True}
+    assert failures(capsys.readouterr().err) == [] and json.loads(text)["no_results"] is True
 
 
 @pytest.mark.parametrize("url, host, why", [

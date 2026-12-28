@@ -32,11 +32,16 @@ def render_events(events, reasoning_slot, answer_slot,
     once the answer starts); `on_busy(text)` fires when a slow tool starts, and
     with None when it is over. Returns (reasoning, content, steps, done), where
     `done` is the loop's final event ({} when the stream ended without one).
+
+    What the model writes before a tool call and what it writes after it are
+    two paragraphs, on the screen and in the returned content alike: the
+    deltas of two rounds carry no break between them.
     """
     reasoning = content = ""
     steps = []
     done = {}
     said_reasoning = said_content = False
+    new_round = False               # a tool ran since the last answer piece
     for ev in events:
         kind = ev.get("type")
         if kind == "reasoning":
@@ -47,11 +52,18 @@ def render_events(events, reasoning_slot, answer_slot,
                     on_first_reasoning(reasoning)
             reasoning_slot.markdown(reasoning)
         elif kind == "content":
+            piece = ev.get("text") or ""
+            if new_round and content.strip():
+                piece = piece.lstrip("\n")      # the break is ours, once
+                if not piece:
+                    continue
+                content = content.rstrip() + "\n\n"
+            new_round = False
             if not said_content:
                 said_content = True
                 if on_first_content:
                     on_first_content(reasoning)
-            content += ev.get("text") or ""
+            content += piece
             answer_slot.markdown(content + CURSOR)
         elif kind == "busy":
             if on_busy:
@@ -60,6 +72,7 @@ def render_events(events, reasoning_slot, answer_slot,
             if on_busy:
                 on_busy(None)
             steps.append(ev.get("step") or {})
+            new_round = True
         elif kind == "done":
             done = ev
     return reasoning, content, steps, done

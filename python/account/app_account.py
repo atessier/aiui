@@ -34,7 +34,7 @@ APP_ID = "account"
 _cfg = session_store.load_config(os.path.join(PY, "chat"))
 
 if not session_store.running_as_page():
-    st.set_page_config(page_title="Account", page_icon=theme.ICON, layout="wide")
+    st.set_page_config(page_title=theme.TITLE, page_icon=theme.ICON, layout="wide")
     theme.apply()
 
 # Re-checked here, so the page is private when opened by URL too.
@@ -403,6 +403,8 @@ with st.container(key="aiui_account"):
     your_chats()
     st.divider()
     delete_all_chats()
+    st.divider()
+    theme.version_line("page")
 
 with st.sidebar:
     if not session_store.running_as_page():

@@ -360,7 +360,8 @@ def hub(fs, gateway, monkeypatch):  # noqa: F811
     monkeypatch.setenv("AIUI_MCP_URL", "http://127.0.0.1:9")
     sent = []
     monkeypatch.setattr(st.components.v2, "component",
-                        lambda name, js: lambda key, data: sent.append(data))
+                        lambda name, **k: lambda key, data, **kw:
+                        sent.append(data) if name == "aiui_idle" else None)   # not chat_nav.py's
     real = st.get_option
     monkeypatch.setattr(st, "get_option", lambda o:
                         True if o == "server.enableStaticServing" else real(o))

@@ -98,6 +98,35 @@ def test_a_missing_done_event_yields_an_empty_one():
     assert done == {}
 
 
+def _content(*texts):
+    return [{"type": "content", "text": t} for t in texts]
+
+
+STEP = {"type": "step", "step": {"kind": "search", "label": "Searched: gpu"}}
+
+
+@pytest.mark.parametrize("before, after", [
+    (["for just ", "the GPU."], ["Here's what", " I found"]),
+    (["for just the GPU.\n"], ["\n", "\n\nHere's what", " I found"]),    # its own breaks: not doubled
+])
+def test_the_text_of_two_rounds_is_two_paragraphs(before, after):
+    answer = Slot("answer")
+    _r, content, _s, _d = turn_view.render_events(
+        events(*_content(*before), STEP, STEP, *_content(*after)), Slot("think"), answer)
+    assert content == "for just the GPU.\n\nHere's what I found"
+    # while it streams too: from the first piece of the second round on
+    assert answer.written[-2:] == ["for just the GPU.\n\nHere's what▌",
+                                   "for just the GPU.\n\nHere's what I found▌"]
+
+
+def test_no_break_where_there_is_nothing_to_separate():
+    def content_of(*evs):
+        return turn_view.render_events(events(*evs), Slot("t"), Slot("a"))[1]
+    assert content_of(STEP, *_content("The answer")) == "The answer"
+    assert content_of(*_content("Let me look."), STEP) == "Let me look."
+    assert content_of(*_content("one", " two\n", "- three")) == "one two\n- three"
+
+
 # --- render_stream: the direct branch -------------------------------------------
 
 def chunk(reasoning=None, content=None):
@@ -303,6 +332,61 @@ def test_chat_page_renders_reasoning_without_the_toggle():
             else:
                 os.environ[k] = v
         import rig_gateway
+        rig_gateway.invalidate(force=True)
+        srv.shutdown()
+        srv.server_close()
+
+
+@pytest.mark.usefixtures("no_live_rigs")
+def test_a_two_round_answer_is_saved_and_shown_as_two_paragraphs(monkeypatch):
+    """The page itself: text, a tool call, more text. The stored turn has the break, and
+    the page shows the stored text on the run that streamed it and on the next one."""
+    from streamlit.testing.v1 import AppTest
+
+    import rig_gateway
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, kind, raw):
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self):
+            self._send("application/json", json.dumps(CATALOG).encode())
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if body["messages"][-1]["role"] == "tool":
+                chunks = [_delta(content="Here's what I found"), _delta(finish="stop")]
+            else:       # a tool nobody offers: refused, which is a round like any other
+                chunks = [_delta(content="for just the GPU."),
+                          _delta(tool_calls=[{"index": 0, "id": "c1", "type": "function",
+                                              "function": {"name": "no_such_tool",
+                                                           "arguments": "{}"}}]),
+                          _delta(finish="tool_calls")]
+            self._send("text/event-stream", _sse(chunks))
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    for k in ("AIUI_DEV_EMAIL", "AIUI_OWNERS", "LLM_BACKENDS", "RIG_SWITCHES", "AIUI_MCP_URL"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("AIUI_DEV_LOCAL", "1")
+    monkeypatch.setenv("STREAMLIT_SERVER_ADDRESS", "127.0.0.1")
+    try:
+        at = user_page(f"http://127.0.0.1:{srv.server_address[1]}/v1", monkeypatch)
+        at.chat_input[0].set_value("how much?").run()
+        wanted = "for just the GPU.\n\nHere's what I found"
+        assert at.session_state["chat_messages"][-1]["content"] == wanted
+        assert wanted in [m.value for m in at.markdown]
+        at.run()
+        assert wanted in [m.value for m in at.markdown]
+        assert not at.exception, [e.value for e in at.exception]
+    finally:
         rig_gateway.invalidate(force=True)
         srv.shutdown()
         srv.server_close()

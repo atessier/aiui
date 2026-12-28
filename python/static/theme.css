@@ -33,9 +33,8 @@
 
 /* --- sidebar --- */
 
-/* The app's name, with its underscore in the accent. */
+/* The app's name. */
 .aiui-brand { font: 700 28px/1.4 'JetBrains Mono', ui-monospace, monospace; color: #E6EAF0; }
-.aiui-brand span { color: #3DD6B5; }
 
 /* Section labels: PINNED, RECENT, MACHINES, and those of the folds, MODEL and MAP. */
 [class*="st-key-aiui_section_"] [data-testid="stCaptionContainer"] p,
@@ -98,10 +97,44 @@
 .aiui-who { font: 12px/24px 'JetBrains Mono', ui-monospace, monospace; color: #8A94A6; }
 .aiui-who.aiui-ai { color: #3DD6B5; }
 
-/* The technical lines of a message: its tool steps, the line under the answer. */
+/* A message is as high as its text and the page scrolls. Streamlit makes a row that does
+   not wrap a scrolling box, and its content is a few pixels higher than the row. */
+[class*="st-key-aiui_message_"] { overflow: visible; }
+
+/* What is too wide in it scrolls sideways in its own box, never up and down. */
+[class*="st-key-aiui_message_"] [data-testid="stMarkdownContainer"]:has(.katex-display) { overflow-y: hidden; }
+[class*="st-key-aiui_message_"] [data-testid="stMarkdownContainer"] pre { overflow-x: auto; overflow-y: hidden; }
+[class*="st-key-aiui_message_"] [data-testid="stMarkdownContainer"] table {
+  display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+
+/* The technical lines of a message: its tool steps, the line under the answer. The version too. */
+[class*="st-key-aiui_version_"] [data-testid="stCaptionContainer"],
+[class*="st-key-aiui_version_"] [data-testid="stCaptionContainer"] p,
 [class*="st-key-aiui_message_"] [data-testid="stCaptionContainer"],
 [class*="st-key-aiui_message_"] [data-testid="stCaptionContainer"] p {
   font: 12px/1.6 'JetBrains Mono', ui-monospace, monospace; color: #8A94A6; }
+
+/* The end of a message: that line, and beside it the button that copies the message. */
+[class*="st-key-aiui_foot_"] { overflow: visible; }
+[class*="st-key-aiui_foot_"] [data-testid="stCaptionContainer"],
+[class*="st-key-aiui_foot_"] [data-testid="stCaptionContainer"] p { margin: 0; }
+[class*="st-key-aiui_foot_"] > [data-testid="stElementContainer"]:has([data-testid="stCaptionContainer"]) {
+  flex: 0 1 auto; min-width: 0; }
+[class*="st-key-aiui_foot_"] > [data-testid="stElementContainer"]:first-child .aiui-copy { margin-left: -14px; }
+.aiui-copy { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 44px; height: 44px; padding: 0 8px; border: 0; border-radius: 8px; background: none;
+  font: 12px/1.6 'JetBrains Mono', ui-monospace, monospace; color: #8A94A6; cursor: pointer; }
+.aiui-copy:hover, .aiui-copy:focus-visible { color: #3DD6B5; background: #161B24; }
+
+/* The arrow to the latest message: in the middle, 12 px above the input. Its place is
+   out of the flow, so it takes no room there. */
+[data-testid="stLayoutWrapper"]:has(> .st-key-aiui_latest) {
+  position: absolute; top: -52px; left: 50%; width: 40px; margin-left: -20px; }
+.aiui-latest { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+  padding: 0; border: 1px solid #3DD6B5; border-radius: 50%; background: #0B0E13; color: #3DD6B5;
+  cursor: pointer; }
+.aiui-latest[hidden] { display: none; }
+.aiui-latest:hover, .aiui-latest:focus-visible { background: #161B24; }
 
 /* The input's attach and send buttons can be hit with a thumb. */
 [data-testid="stChatInputFileUploadButton"] button,

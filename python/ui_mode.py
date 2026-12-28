@@ -64,14 +64,19 @@ def is_admin(email=None) -> bool:
 
 def render_foot(email) -> None:
     """The end of the sidebar, the same on every page: who is signed in, Log
-    out and the toggle. hub.py draws it, or a page that is run on its own."""
+    out and the toggle, and for owners the version. hub.py draws it, or a page
+    that is run on its own."""
     import streamlit as st
+
+    import theme
     st.divider()
     st.caption(f"Signed in as {email}")
     if not dev_local.flag_set():        # no Google session to log out of in dev mode
         if st.button("Log out", width="stretch"):
             st.logout()
     render_toggle(email)
+    if may_toggle(email):
+        theme.version_line("sidebar")
 
 
 def render_toggle(email=None) -> None:

@@ -12,12 +12,14 @@ from pathlib import Path
 
 import streamlit as st
 
+import version
 from rig_gateway import short_count
 
 LIST_HEIGHT = 420      # px: about eight chats, for a list that is longer
 STATIC = Path(__file__).parent / "static"
 CSS = STATIC / "theme.css"
-ICON = STATIC / "icon.svg"     # the browser tab: "a_"
+TITLE = "aiui"                 # the browser tab, on every page
+ICON = STATIC / "icon.svg"     # and its icon: "a"
 
 
 def apply():
@@ -26,7 +28,7 @@ def apply():
 
 def brand():
     """The app's name, at the top of the sidebar and of a gate."""
-    st.html('<div class="aiui-brand">aiui<span>_</span></div>')
+    st.html('<div class="aiui-brand">aiui</div>')
 
 
 def gate():
@@ -52,6 +54,12 @@ def section(name):
     """A small label over a part of the sidebar: "RECENT"."""
     with st.container(key=f"aiui_section_{name}"):
         st.caption(name.upper())
+
+
+def version_line(place):
+    """Which version runs, as a technical line. `place` keeps the two of a page apart."""
+    with st.container(key=f"aiui_version_{place}"):
+        st.caption(version.LINE)
 
 
 def fold(name):

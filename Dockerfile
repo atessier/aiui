@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements-chat.txt
 # Application code. config.json is gitignored, so no secrets land in the image —
 # session_store.load_config() reads the environment instead (see cloudbuild.yaml).
 COPY python/ ./python/
+COPY VERSION ./
 
 ENV PYTHONUNBUFFERED=1 \
     STREAMLIT_SERVER_HEADLESS=true \

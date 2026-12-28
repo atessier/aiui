@@ -53,6 +53,8 @@ steps:
         # signed-in address is in AIUI_OWNERS; every other session falls back
         # to AIUI_GATEWAY_KEY. The secret must exist in $_TARGET_PROJECT before
         # the first deploy.
+        # AIUI_COMMIT is shown beside the version (python/version.py). A build that
+        # no trigger started has no SHORT_SHA: the app then says "local".
         # No --clear-secrets: it conflicts with --set-secrets.
         #
         # --timeout 3600s: Streamlit holds a websocket open for the life of a
@@ -79,7 +81,7 @@ steps:
             --cpu 1 \
             --depends-on tailscale \
             --set-secrets "AIUI_GATEWAY_KEY=$_GATEWAY_KEY_SECRET:latest,AIUI_GATEWAY_ADMIN_TOKEN=$_GATEWAY_ADMIN_TOKEN_SECRET:latest,AIUI_GATEWAY_OWNER_KEY=$_GATEWAY_OWNER_SECRET:latest" \
-            --set-env-vars "^;^GCP_PROJECT=$_TARGET_PROJECT;AIUI_GATEWAY_URL=$_GATEWAY_URL;AIUI_GATEWAY_ADMIN_URL=$_GATEWAY_ADMIN_URL;AIUI_MCP_URL=$_MCP_URL;AIUI_RIG_PROXY=$_RIG_PROXY;AIUI_OWNERS=$$OWNERS;SECRET_AUTH=$_SECRET_AUTH;SECRET_ALLOWED_EMAILS=$_SECRET_ALLOWED_EMAILS;SECRET_SERPER_KEY=$_SERPER_SECRET;GCS_BUCKET=$_GCS_BUCKET;AIUI_STORED_IN=$_STORED_IN" \
+            --set-env-vars "^;^GCP_PROJECT=$_TARGET_PROJECT;AIUI_GATEWAY_URL=$_GATEWAY_URL;AIUI_GATEWAY_ADMIN_URL=$_GATEWAY_ADMIN_URL;AIUI_MCP_URL=$_MCP_URL;AIUI_RIG_PROXY=$_RIG_PROXY;AIUI_OWNERS=$$OWNERS;SECRET_AUTH=$_SECRET_AUTH;SECRET_ALLOWED_EMAILS=$_SECRET_ALLOWED_EMAILS;SECRET_SERPER_KEY=$_SERPER_SECRET;GCS_BUCKET=$_GCS_BUCKET;AIUI_STORED_IN=$_STORED_IN;AIUI_COMMIT=$SHORT_SHA" \
           --container tailscale \
             --image "$_TS_IMAGE" \
             --memory 128Mi \

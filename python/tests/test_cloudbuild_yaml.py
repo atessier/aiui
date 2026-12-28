@@ -115,8 +115,9 @@ def _hub_env(owners):
     script = _deploy_script(doc)
     made = re.search(r"^ *OWNERS=.*$", script, re.M).group()
     flag = re.search(r'--set-env-vars ("[^"]*GCP_PROJECT=[^"]*")', script).group(1)
-    values = {**doc["substitutions"], "_OWNERS": owners, "_GCS_BUCKET": "my-bucket"}
-    text = re.sub(r"(?<!\$)\$(_[A-Z_]+)", lambda m: str(values[m.group(1)]),
+    values = {**doc["substitutions"], "_OWNERS": owners, "_GCS_BUCKET": "my-bucket",
+              "SHORT_SHA": "1a2b3c4"}
+    text = re.sub(r"(?<!\$)\$(_[A-Z_]+|SHORT_SHA)", lambda m: str(values[m.group(1)]),
                   f"{made}\nprintf %s {flag}").replace("$$", "$")
     said = subprocess.run(["bash", "-c", text], capture_output=True, text=True, check=True).stdout
     delimiter, listed = re.fullmatch(r"\^([^^]+)\^(.*)", said, re.S).groups()
@@ -134,7 +135,7 @@ def test_two_owners_reach_the_app_and_no_other_variable_is_cut(monkeypatch):
         "SECRET_AUTH": subs["_SECRET_AUTH"],
         "SECRET_ALLOWED_EMAILS": subs["_SECRET_ALLOWED_EMAILS"],
         "SECRET_SERPER_KEY": subs["_SERPER_SECRET"], "GCS_BUCKET": "my-bucket",
-        "AIUI_STORED_IN": subs["_STORED_IN"]}
+        "AIUI_STORED_IN": subs["_STORED_IN"], "AIUI_COMMIT": "1a2b3c4"}
     monkeypatch.setenv("AIUI_OWNERS", env["AIUI_OWNERS"])
     assert ui_mode.owners() == {"one@example.com", "two@example.com"}
     assert _hub_env("one@example.com")[0]["AIUI_OWNERS"] == "one@example.com"

@@ -32,7 +32,7 @@ from account import api_keys
 
 _cfg = session_store.load_config(os.path.dirname(os.path.abspath(__file__)))
 
-st.set_page_config(page_title="AI UI", page_icon=theme.ICON, layout="wide")
+st.set_page_config(page_title=theme.TITLE, page_icon=theme.ICON, layout="wide")
 st.session_state["_hub_page_config"] = True  # tells pages not to call set_page_config
 theme.apply()
 

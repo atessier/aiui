@@ -191,5 +191,5 @@ def test_api_keys_stay_out_of_the_way_without_gateway_mode(dev_env):
     at = run(ACCOUNT_APP)
     assert "API keys" not in [s.value for s in at.subheader]
     assert not any("every key below" in c.value for c in at.caption)
-    assert len(at.main.get("divider")) == 2, "an empty section left its line behind"
+    assert len(at.main.get("divider")) == 3, "an empty section left its line behind"
     assert len(at.sidebar.get("divider")) == 1      # the one over "Signed in"

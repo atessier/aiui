@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import access
 import attachments
 import chat_list
+import chat_nav
 import dev_local
 import footer
 import idle
@@ -370,7 +371,7 @@ def _commit_rename():
 
 
 if not session_store.running_as_page():
-    st.set_page_config(page_title="Chat", page_icon=theme.ICON, layout="wide")
+    st.set_page_config(page_title=theme.TITLE, page_icon=theme.ICON, layout="wide")
     theme.apply()
 
 # --- AUTH ---
@@ -719,22 +720,24 @@ _hist = st.session_state[MSG_KEY]
 def _render_message(n, message):
     with theme.message(message["role"], n):
         if message.get("content"):
-            st.markdown(message["content"])
+            chat_nav.text(n).markdown(message["content"])
         if GATEWAY:
             render_images(message.get("steps") or [])
             render_steps(message.get("steps") or [], n, admin=not USER_MODE)
             render_unavailable(message.get("steps"))
             render_sources(message.get("steps"))
+        line, tip = "", None
         if message.get("answered_by") and GATEWAY:
             # The machine and model that answered, stored with the turn so a
             # reloaded session shows what answered it, not today's pick.
-            st.caption(rig_gateway.answered_caption(
+            line = rig_gateway.answered_caption(
                 str(message["answered_by"]),
                 model=str(message.get("answered_model") or ""),
                 speed=message.get("speed"), usage=message.get("usage"),
-                limit=message.get("context_max")),
-                help=rig_gateway.answered_tooltip(message.get("speed")) or None)
+                limit=message.get("context_max"))
+            tip = rig_gateway.answered_tooltip(message.get("speed")) or None
         attachments.render(_cfg, message.get("attachments"))
+        chat_nav.foot(n, message.get("content"), line, tip)
 
 
 if _cut:
@@ -756,6 +759,7 @@ _max_ctx = rig_gateway.context_window(
            if not GATEWAY and row else None),
     cfg=_cfg)
 _input, _under_input = footer.input_slots()
+chat_nav.latest()
 _meter = _under_input.container(horizontal=True, wrap=False, vertical_alignment="center")
 _meter_slot = _meter.empty()
 
@@ -846,8 +850,9 @@ if user_input := _input.chat_input("How can I help you today?", **_chat_files):
     _n = len(st.session_state[MSG_KEY])
     with theme.message("user", _n):
         if prompt:
-            st.markdown(prompt)
+            chat_nav.text(_n).markdown(prompt)
         attachments.render(_cfg, records)
+        chat_nav.foot(_n, prompt)
     if store_err:
         st.warning(store_err)
     if records and not can_see and any(r["kind"] == "image" for r in records):
@@ -886,7 +891,7 @@ if user_input := _input.chat_input("How can I help you today?", **_chat_files):
             else "Thinking…",
             expanded=show_thinking)
         thinking_placeholder = status.empty()
-        response_placeholder = st.empty()
+        response_placeholder = chat_nav.text(_n + 1).empty()
         busy_slot = st.empty()      # a slow tool at work, under what is written so far
         full_response = ""
         reasoning = ""
@@ -1034,6 +1039,7 @@ if user_input := _input.chat_input("How can I help you today?", **_chat_files):
                     st.session_state["_tool_choice_seen"] = True
                     st.caption("The model requested a tool after the round "
                                "limit — the call was dropped.")
+            line, tip = "", None
             if answered_by or speed:
                 # Which machine gave this answer — the gateway's own header,
                 # under its display name — and how fast it was. Remembered for
@@ -1041,10 +1047,10 @@ if user_input := _input.chat_input("How can I help you today?", **_chat_files):
                 # highlights the machine there.
                 if answered_by:
                     st.session_state[rig_gateway.ANSWERED_KEY] = answered_by
-                st.caption(rig_gateway.answered_caption(answered_by,
-                                               model=answered_model,
-                                               speed=speed, usage=usage, limit=_max_ctx),
-                           help=rig_gateway.answered_tooltip(speed) or None)
+                line = rig_gateway.answered_caption(answered_by, model=answered_model,
+                                                    speed=speed, usage=usage, limit=_max_ctx)
+                tip = rig_gateway.answered_tooltip(speed) or None
+            chat_nav.foot(_n + 1, full_response, line, tip)
 
             # 4. Add assistant response to history. Reasoning is deliberately not
             #    stored: replaying it back to the model bloats the context and

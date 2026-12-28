@@ -12,6 +12,8 @@ sys.path.insert(0, str(PAGES))
 from streamlit import config                     # noqa: E402
 from streamlit.testing.v1 import AppTest         # noqa: E402
 
+import version                                   # noqa: E402
+
 CONFIG = tomllib.loads((PAGES / ".streamlit" / "config.toml").read_text())
 CSS = (PAGES / "static" / "theme.css").read_text()
 PHONE = "@media (max-width: 639.98px) {"
@@ -163,7 +165,7 @@ def test_the_sidebar_is_in_order_and_its_folds_are_closed(gateway_env, mock):
     assert [b.label for b in fold.button] == ["Re-check gateway"]
     outside = [c.value for c in at.sidebar.caption if c.value not in
                [f.value for f in fold.caption]]
-    assert outside[-2:] == ["MACHINES", "Signed in as dev@example.invalid"]
+    assert outside[-3:] == ["MACHINES", "Signed in as dev@example.invalid", version.LINE]
     assert not any("ateway" in c or "running" in c for c in outside)
 
 
@@ -239,10 +241,10 @@ def test_every_sidebar_starts_and_ends_the_same(gateway_env, mock, page, admin):
     assert not at.exception, [e.value for e in at.exception]
     assert bool(at.bottom.chat_input) == ("chat" in page)
     links = ["Home", "Chat", "Account"]
-    end = ["Signed in as dev@example.invalid", "Admin mode"]
+    end = ["Signed in as dev@example.invalid", "Admin mode", version.LINE]
     drawn = [getattr(b, "value", None) if b.type == "caption" else b.label
              for b in at.sidebar if b.type in ("caption", "toggle", "page_link", "button")]
-    assert drawn[:len(links)] == links and drawn[-2:] == end
+    assert drawn[:len(links)] == links and drawn[-3:] == end
     assert "aiui-brand" in at.sidebar[0].value      # nothing between the name and the links
     assert [at.sidebar[i + 1].type for i in range(len(links))] == ["page_link"] * len(links)
     assert len(at.sidebar.page_link) == len(links)
@@ -253,9 +255,17 @@ def test_the_tab_icon_is_the_mark():
     import theme
     svg = theme.ICON.read_text()
     assert svg.startswith("<svg ") and "#3DD6B5" in svg and "<text" not in svg
+    assert "<title>a</title>" in svg and svg.count("<path") == 1
     pages = ["hub.py", "chat/app_chat.py", "account/app_account.py"]
     for page in pages:
-        assert "page_icon=theme.ICON" in (PAGES / page).read_text(), page
+        assert "page_title=theme.TITLE, page_icon=theme.ICON" in (PAGES / page).read_text(), page
+
+
+def test_the_name_is_aiui_without_an_underscore():
+    import theme
+    paused = (PAGES / "static" / "paused.html").read_text()
+    assert theme.TITLE == "aiui" and "<title>aiui</title>" in paused
+    assert '<div id="name" aria-hidden="true">aiui</div>' in paused
 
 
 def test_no_emoji_in_the_pages():
@@ -294,6 +304,21 @@ def rules_at(width):
                 found.setdefault(head, {}).update(
                     (p.strip() for p in d.split(":", 1)) for d in body.split(";") if d.strip())
     return found
+
+
+def test_an_answer_has_no_scrollbar_of_its_own():
+    """Streamlit's row that does not wrap is overflow: auto, and a few pixels too low for its
+    content: a second scrollbar beside the page's. AppTest sees no CSS; results.md has the
+    measurement in a browser. Code and tables keep a sideways one."""
+    wide, phone = rules_at(1440), rules_at(390)
+    row = '[class*="st-key-aiui_message_"]'
+    text = row + ' [data-testid="stMarkdownContainer"]'
+    for rules in (wide, phone):
+        assert rules[row]["overflow"] == "visible"
+        assert "height" not in rules[row] and "max-height" not in rules[row]
+        for box in ("pre", "table"):
+            assert rules[f"{text} {box}"]["overflow-x"] == "auto"
+            assert rules[f"{text} {box}"]["overflow-y"] == "hidden"
 
 
 def test_a_desktop_has_none_of_the_phone_rules():
@@ -366,7 +391,7 @@ def test_the_gate_has_the_logo_on_top_and_is_440_wide():
     at = AppTest.from_string("import streamlit as st, theme\nwith theme.gate():\n    st.write('x')")
     at.run()
     assert not at.exception
-    assert html_of(at) == ['<div class="aiui-brand">aiui<span>_</span></div>']
+    assert html_of(at) == ['<div class="aiui-brand">aiui</div>']
     card = at.main.children[0]
     assert card.proto.width_config.pixel_width == 440
     assert [c.type for c in card.children.values()] == ["html", "markdown"]
