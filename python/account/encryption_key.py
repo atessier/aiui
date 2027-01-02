@@ -5,6 +5,7 @@ Drawn only in an unlocked session; the work is unlock.py's.
 import streamlit as st
 
 import session_cache
+import times
 import unlock
 import vault
 
@@ -17,9 +18,9 @@ def render(user, cfg) -> bool:
     client, _ = session_cache.fs_client(cfg)
     if unlock.changing_key(client, user):
         return True
-    made = str(vault.record_for(user).get("created_at") or "")[:10]
+    made = times.tagged(vault.record_for(user).get("created_at"), "")
     st.markdown("Your chats are encrypted and unlocked in this tab."
-                + (f" Your key was made on {made}." if made else ""))
+                + (f" Your key was made {made}." if made else ""), unsafe_allow_html=True)
     both = st.container(horizontal=True, gap="small")
     if both.button("Lock", key="account_lock",
                    help="Close your chats here until you give your encryption key again."):

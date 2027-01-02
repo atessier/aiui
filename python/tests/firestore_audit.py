@@ -11,6 +11,10 @@ What is allowed, and nothing else:
   the address itself, or a plain hash of it, is written to neither
   the bucket: only one's own folder, attachments/<the HMAC>/; the one from before,
       attachments/<plain hash>/, is only listed, read and deleted, never written to
+  token_ratios: everybody's, one document a model, and written to it only the model
+      and numbers by kind of file: no person, no total, no time
+  aiui_agents: as the chats, a query only with `owner ==`; what is under an agent only under
+      one's own; and no brief is written in clear
   access: one's own record, never to decide about it; an owner in admin mode, all
 """
 import hashlib
@@ -20,6 +24,7 @@ from pathlib import Path
 
 from conftest import owned
 
+import attachments
 import ui_mode
 
 PY = Path(__file__).resolve().parent.parent
@@ -68,7 +73,7 @@ class Audit:
             self.sites.add(_caller())
             return
         kind = "messages" if path.endswith("/messages") else \
-            "chats" if CHATS.fullmatch(path) else path
+            "chats" if CHATS.fullmatch(path) else "under an agent" if path.startswith("aiui_agents/") else path
         self.seen.add((op, kind))
         wrong = self._wrong(op, kind, path, doc_id, filters, before, after)
         if wrong:
@@ -99,9 +104,30 @@ class Audit:
                 if chat and not self._own(chat):
                     return "under somebody else's chat"
             return None
+        if kind == "aiui_agents":
+            if op == "query":
+                asked = {(f.field, f.op, f.value) for f in filters}
+                return None if ("owner", "==", owner) in asked else "not filtered on the owner"
+            if after is not None and (after.get("owner") != owner or
+                                      set(after["brief"]) != {"v", "kid", "data"}):
+                return "not one's own, or a brief in clear"
+            return None if before is None or before.get("owner") == owner else "somebody else's"
+        if kind == "under an agent":
+            agent = self.docs.get("aiui_agents", {}).get(path.split("/")[1])
+            return None if agent and agent.get("owner") == owner else "under somebody else's agent"
         if kind == "users":
             return None if op != "query" and doc_id == owner or \
                 op in ("get", "delete") and doc_id == self.user else "not one's own profile"
+        if kind == "token_ratios":
+            if op not in ("get", "write"):
+                return "only read and written, one model at a time"
+            if after is not None and (set(after) != {"model", "ratios"} or not all(
+                    k in {"typed", *attachments.DOC_EXTS} and type(v) is float and v < 10
+                    for k, v in after["ratios"].items())):
+                return "more than a model's ratios"
+            return None
+        if kind == "aiui_runner":
+            return None if op == "get" else "only the runner writes it"
         if kind == "access":
             if ui_mode.is_admin(self.user):
                 return None

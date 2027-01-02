@@ -10,6 +10,7 @@ app. What they type is untrusted: it is cut to length, and shown as plain text.
 """
 from __future__ import annotations
 
+import html
 import unicodedata
 from datetime import datetime, timezone
 
@@ -17,6 +18,7 @@ import streamlit as st
 
 import session_cache
 import session_store
+import times
 import ui_mode
 
 COLLECTION = "access"
@@ -238,19 +240,20 @@ def render_users(cfg, by):
             _person(r)
             before = r.get("before") or {}
             if before.get("status"):
-                st.caption(f"Was {before['status']} on {_day(before.get('decided_at'))}")
+                _time_line(f"Was {html.escape(str(before['status']))}", before.get("decided_at"))
             _buttons(cfg, by, r["email"], (("Approve", APPROVED), ("Decline", DECLINED)))
     with st.expander(f"Approved users ({len(approved)})"):
         st.caption("People in the access list secret are not listed here.")
         for r in approved:
             with st.container(border=True):
                 _person(r)
-                st.text(f"Approved {_day(r.get('decided_at'))} by {r.get('decided_by') or '?'}")
+                _time_line("Approved", r.get("decided_at"), r.get("decided_by") or "?")
                 _buttons(cfg, by, r["email"], (("Revoke", REVOKED),))
 
 
-def _day(value):
-    return str(value or "")[:10] or "?"
+def _time_line(said, value, by=""):
+    """"Asked Wed 9:50", as HTML: only the time and `by` are not our own words."""
+    st.html(f"<div>{said} {times.tagged(value, '?')}{f' by {html.escape(by)}' if by else ''}</div>")
 
 
 def _person(r):
@@ -258,7 +261,7 @@ def _person(r):
     st.text(r["email"])
     st.text(" · ".join(r[k] for k in ("name", "organisation") if r.get(k)))
     st.text(f"“{r.get('reason') or ''}”")
-    st.text(f"Asked {_day(r.get('requested_at'))}")
+    _time_line("Asked", r.get("requested_at"))
 
 
 def _buttons(cfg, by, email, choices):

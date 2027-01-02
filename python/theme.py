@@ -124,3 +124,10 @@ def context_meter(used, limit, colour):
         f'<div class="aiui-meter">{used} / {limit}'
         f'<div><i style="background:{colour};width:{min(share * 100, 100):.1f}%"></i></div></div>',
         unsafe_allow_html=True, width="stretch")
+
+
+def home_card(name):
+    """A card of the Home page, as high as the others of its row."""
+    card = st.container(border=True, key=f"aiui_card_{name}", height="stretch")
+    card.html(f'<div class="aiui-app"><h2>{name}</h2></div>')
+    return card

@@ -7,7 +7,7 @@ same way the real one does. Both are only worth anything if the rule in force
 is the gateway's.
 
 So this file does not compare the rule against a copy of itself. It reads
-`~/workspace/rig-gateway/gateway.py`, pulls `EMAIL_RE`, `check_subject` and
+`gateway.py` of rig-gateway (in `RIG_GATEWAY_DIR`, see conftest.py), pulls `EMAIL_RE`, `check_subject` and
 `check_label` out of its syntax tree, runs *those*, and puts both through the
 same table of values — accepting the same things, refusing the same things,
 with the same sentences. It runs against the import branch and against the

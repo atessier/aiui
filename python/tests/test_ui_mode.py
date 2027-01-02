@@ -114,40 +114,40 @@ def test_a_session_claiming_admin_without_the_right_is_user(dev_env):
 
 def test_hub_in_user_mode_lists_chat_only(dev_env):
     at = run(HUB)
-    assert page_links(at) == ["Open Chat"]
+    assert page_links(at) == ["Open Chat", "Account"]
     # the sidebar's own links, under the app's name, are the same pages, Account last
-    assert side_links(at) == ["Home", "Chat", "Account"]
-    assert [at.sidebar[i].type for i in sorted(at.sidebar.children)[1:4]] == ["page_link"] * 3
+    assert side_links(at) == ["Home", "Chat", "Agents", "Account"]
+    assert [at.sidebar[i].type for i in sorted(at.sidebar.children)[1:5]] == ["page_link"] * 4
     assert at.sidebar.toggle, "dev mode may toggle"       # the toggle is there
     assert at.sidebar.toggle[0].value is False
 
 
 def test_hub_in_user_mode_lists_chat_and_api_keys_when_the_gateway_is_on(dev_env):
     """API keys are no longer an admin-mode page: in user mode the hub offers
-    them (a card that opens the Account page) next to Chat whenever gateway mode is on and the admin API is
+    them (a link of the Account card) whenever gateway mode is on and the admin API is
     configured."""
     dev_env.setenv("AIUI_GATEWAY_URL", "http://127.0.0.1:9/v1")
     dev_env.setenv("AIUI_GATEWAY_ADMIN_URL", "http://127.0.0.1:9")
     dev_env.setenv("AIUI_GATEWAY_ADMIN_TOKEN", "a-token-not-real")
     at = run(HUB)
-    assert page_links(at) == ["Open Chat", "Open API keys"]
+    assert page_links(at) == ["Open Chat", "API keys", "Account"]
     # ... and without the admin variables the page has nothing to answer with
     dev_env.delenv("AIUI_GATEWAY_ADMIN_TOKEN")
     at = run(HUB)
-    assert page_links(at) == ["Open Chat"]
+    assert page_links(at) == ["Open Chat", "Account"]
 
 
 def test_the_hub_has_the_same_pages_in_admin_mode(dev_env):
     at = run(HUB)
     at.sidebar.toggle[0].set_value(True)
     at.run()
-    assert page_links(at) == ["Open Chat"]
-    assert side_links(at) == ["Home", "Chat", "Account"]
+    assert page_links(at) == ["Open Chat", "Account"]
+    assert side_links(at) == ["Home", "Chat", "Agents", "Account"]
     assert at.session_state[ui_mode.MODE_KEY] is True
     # ...and back off again
     at.sidebar.toggle[0].set_value(False)
     at.run()
-    assert page_links(at) == ["Open Chat"]
+    assert page_links(at) == ["Open Chat", "Account"]
 
 
 def test_hub_hides_the_toggle_from_a_visitor(dev_env):
@@ -155,7 +155,7 @@ def test_hub_hides_the_toggle_from_a_visitor(dev_env):
     signed_in_as(dev_env, VISITOR)
     at = run(HUB)
     assert not at.sidebar.toggle
-    assert page_links(at) == ["Open Chat"]
+    assert page_links(at) == ["Open Chat", "Account"]
 
 
 def test_hub_shows_the_toggle_to_an_owner_and_it_works(dev_env):
@@ -191,5 +191,5 @@ def test_api_keys_stay_out_of_the_way_without_gateway_mode(dev_env):
     at = run(ACCOUNT_APP)
     assert "API keys" not in [s.value for s in at.subheader]
     assert not any("every key below" in c.value for c in at.caption)
-    assert len(at.main.get("divider")) == 3, "an empty section left its line behind"
+    assert len(at.main.get("divider")) == 4, "an empty section left its line behind"
     assert len(at.sidebar.get("divider")) == 1      # the one over "Signed in"

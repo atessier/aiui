@@ -168,6 +168,10 @@
   flex: none; padding-bottom: 16px; }
 [data-testid="stLayoutWrapper"]:has(> .st-key-aiui_gate) { margin: 0 auto; }
 
+/* Home's cards are a row, however wide the sidebar is; on a phone they are one a row (at the end). */
+.st-key-aiui_home > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; }
+.st-key-aiui_home [data-testid="stColumn"] { min-width: 0; }
+
 /* An app's card: its name, what it does, and a technical line. */
 .aiui-app h2 { font-size: 18px; margin: 0 0 6px; padding: 0; }
 .aiui-app p { margin: 0 0 12px; color: #C3CAD6; line-height: 1.6; }
@@ -179,6 +183,65 @@
 [class*="st-key-aiui_steps_"] [data-testid="stCaptionContainer"] { margin: 0; }
 [class*="st-key-aiui_steps_"] [data-testid="stCaptionContainer"] p {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
+
+/* The agents on the home page: the name is the link. */
+[class*="st-key-agents_home_open_"] button, .st-key-agents_home_new button { color: #3DD6B5; }
+[class*="st-key-agents_home_open_"] button { justify-content: flex-start; text-align: left; }
+[class*="st-key-aiui_card_agent_"], .st-key-account_api_keys { scroll-margin-top: 72px; }
+
+/* An agent's results, drawn by agents_browser.js. */
+.aiui-finds { color: #E6EAF0; }
+.aiui-finds h4, .aiui-finds summary { font: 11px/1.6 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.08em;
+  text-transform: uppercase; color: #8A94A6; padding: 0; margin: 16px 0 6px; }
+.aiui-finds summary { min-height: 24px; margin: 6px 0; cursor: pointer; }
+.aiui-finds .aiui-quiet { margin: 0; color: #AEB6C4; }
+
+/* One result: raised, with an accent line at its left while it is new. */
+.aiui-find { padding: 12px 16px; margin-bottom: 8px; background: #161B24; border: 1px solid #1E2530; border-radius: 12px; }
+.aiui-find.aiui-fresh { border-left: 3px solid #3DD6B5; }
+.aiui-find-head { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+.aiui-find-head b { font: 700 15px/1.6 'JetBrains Mono', ui-monospace, monospace; white-space: nowrap; }
+.aiui-find-title { min-width: 0; overflow-wrap: anywhere; line-height: 1.6; }
+.aiui-find .aiui-caveat { margin: 6px 0 0; color: #F2B84B; overflow-wrap: anywhere; }
+.aiui-finds a { color: #3DD6B5; }
+.aiui-find ul { margin: 8px 0 0; padding-left: 20px; color: #C3CAD6; line-height: 1.6; }
+
+/* Hiding a result: small, at the end of its card. */
+.aiui-hide { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.aiui-hide select, .aiui-hide button { height: 32px; padding: 0 10px; background: transparent; border: 1px solid #2A3341; border-radius: 8px;
+  color: #AEB6C4; font-size: 13px; cursor: pointer; }
+.aiui-hide select option { background: #161B24; }
+.aiui-hide button:hover { border-color: #3DD6B5; color: #E6EAF0; }
+.aiui-find.aiui-suggest { border-color: #3DD6B5; }
+.aiui-suggest p { margin: 0 0 6px; }
+
+/* A lower price, and what failed. */
+.aiui-chip.aiui-drop { border-color: #34D399; color: #34D399; }
+.aiui-finds .aiui-bad { color: #F5A524; }
+
+/* A search: when it was and what each source gave. */
+.aiui-run { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 4px;
+  font: 12px/1.6 'JetBrains Mono', ui-monospace, monospace; color: #C3CAD6; }
+.aiui-run span:first-child { color: #8A94A6; }
+
+/* The key's field, in a tab that does not have it. */
+.aiui-finds input { box-sizing: border-box; width: 100%; max-width: 440px; height: 44px; padding: 0 12px; margin-right: 8px;
+  background: #161B24; border: 1px solid #2A3341; border-radius: 8px; color: #E6EAF0; font-size: 15px; }
+.aiui-open { height: 44px; padding: 0 16px; margin-top: 8px; border: 0; border-radius: 8px; background: #3DD6B5;
+  color: #0B0E13; font-size: 15px; cursor: pointer; }
+
+/* A grocery planner's week (grocery_browser.js): the table scrolls by itself on a phone, never the page. */
+.aiui-wide { overflow-x: auto; }
+.aiui-wide table { width: 100%; border-collapse: collapse; line-height: 1.5; }
+.aiui-wide th, .aiui-wide td { min-width: 130px; padding: 8px 12px; border-bottom: 1px solid #1E2530; text-align: left; vertical-align: top; font-weight: 400; }
+.aiui-wide thead th { color: #8A94A6; }
+.aiui-wide small { display: block; color: #AEB6C4; overflow-wrap: anywhere; }
+.aiui-wide .aiui-total { background: #161B24; }
+.aiui-wide .aiui-none { color: #F2B84B; }
+.aiui-chip.aiui-over { border-color: #F2B84B; color: #F2B84B; }
+.aiui-find .aiui-quiet { margin: 6px 0 0; }
+.aiui-open:disabled { background: #2A3341; color: #AEB6C4; cursor: default; }
+.aiui-home-line { font-size: 14px; line-height: 1.6; color: #AEB6C4; }
 
 /* What can be done with a chat on the Account page: small words, close together. */
 [class*="st-key-account_actions_"] button { padding: 0 6px; }
@@ -208,6 +271,10 @@
 .st-key-ai_notice [data-testid="stCaptionContainer"] p {
   margin: 0; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-key-ai_notice [data-testid="stCaptionContainer"]:hover p { white-space: normal; }
+
+/* Home: a card a row, each as high as what is in it. */
+.st-key-aiui_home > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] { flex-direction: column; }
+.st-key-aiui_home [data-testid="stColumn"] { width: 100%; flex: none; }
 
 /* A card in front of the app: the whole width, but for 16 px on each side. */
 [data-testid="stLayoutWrapper"]:has(> .st-key-aiui_gate) { width: 100%; max-width: none; }

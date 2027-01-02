@@ -77,9 +77,12 @@ def test_no_clear_secrets():
     assert "--clear-secrets" not in code
 
 
-def test_the_serper_secret_is_the_one_that_exists():
-    assert _doc()["substitutions"]["_SERPER_SECRET"] == "aiui-serper-key"
-    assert "SECRET_SERPER_KEY=$_SERPER_SECRET" in _deploy_script(_doc())
+@pytest.mark.parametrize("variable, name, secret", [
+    ("SECRET_SERPER_KEY", "_SERPER_SECRET", "aiui-serper-key"), ("SECRET_AGENT_KEY", "_AGENT_SECRET", "aiui-agent-key")])
+def test_the_names_of_these_secrets_reach_the_app(variable, name, secret):
+    """A trigger may set others."""
+    assert _doc()["substitutions"][name] == secret
+    assert f"{variable}=${name};" in _deploy_script(_doc())
 
 
 def test_ts_image_pinned_and_bucket_default_empty():
@@ -134,7 +137,7 @@ def test_two_owners_reach_the_app_and_no_other_variable_is_cut(monkeypatch):
         "AIUI_RIG_PROXY": subs["_RIG_PROXY"], "AIUI_OWNERS": "one@example.com,two@example.com",
         "SECRET_AUTH": subs["_SECRET_AUTH"],
         "SECRET_ALLOWED_EMAILS": subs["_SECRET_ALLOWED_EMAILS"],
-        "SECRET_SERPER_KEY": subs["_SERPER_SECRET"], "GCS_BUCKET": "my-bucket",
+        "SECRET_SERPER_KEY": subs["_SERPER_SECRET"], "SECRET_AGENT_KEY": subs["_AGENT_SECRET"], "GCS_BUCKET": "my-bucket",
         "AIUI_STORED_IN": subs["_STORED_IN"], "AIUI_COMMIT": "1a2b3c4"}
     monkeypatch.setenv("AIUI_OWNERS", env["AIUI_OWNERS"])
     assert ui_mode.owners() == {"one@example.com", "two@example.com"}

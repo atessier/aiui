@@ -44,7 +44,7 @@ CATALOG = {
          "family_vision": {},
          "models": [
              {"id": "CA-1/strata", "engine": "strata", "label": "Strata (mock)",
-              "state": "active", "uncensored": False, "family": None, "vision": False},
+              "state": "active", "restricted": False, "family": None, "vision": False},
          ]},
     ],
     "families": [],
@@ -246,9 +246,9 @@ def test_the_tool_list_is_read_once_per_session(both, monkeypatch):
     at.chat_input[0].set_value("Draw me a red fox in the snow.")
     at.run()
     assert not at.exception
-    assert asked == ["safe-web", "universal_fetch", "sd-image-async", "sd-image-hq"]  # the first turn asked
+    assert asked == ["safe-web", "universal_fetch", "sd-image-async", "sd-image-hq", "grocery"]  # the first turn asked
 
     at.chat_input[0].set_value("And a second fox.")
     at.run()
     assert not at.exception
-    assert asked == ["safe-web", "universal_fetch", "sd-image-async", "sd-image-hq"]  # and not again
+    assert asked == ["safe-web", "universal_fetch", "sd-image-async", "sd-image-hq", "grocery"]  # and not again

@@ -8,8 +8,8 @@ check that it never reaches the page or a log line.
 It is a mock of the gateway's *answers*, not of its kindness: every field the
 real admin API validates — the subject, the label, `days`, and anything else in
 the body — is checked here with the very rule the gateway checks it with
-(`python/gateway_rules.py`, read from `~/workspace/rig-gateway/gateway.py`
-when this machine has it), and refused with the gateway's own message. So a
+(`python/gateway_rules.py`, read from rig-gateway's `gateway.py`, in
+`RIG_GATEWAY_DIR`, when this machine has it), and refused with the gateway's own message. So a
 test that sends what the gateway refuses sees what the gateway would say, and
 `test_gateway_rules.py` fails if the two rules ever part company.
 
@@ -558,7 +558,8 @@ def test_the_usage_table_shows_requests_tokens_and_budget_left(admin):
     assert "| 2 |" in text and "3,000" in text and "900" in text
     # 200,000 - (3,000 + 900) left of today's budget, on today's row
     assert f"{200000 - 3900:,} of 200,000" in text
-    assert today() in text
+    # the gateway counts days of UTC: they begin and end in the evening before
+    assert f"| {gateway_admin.fmt_day(today())} |" in text and today() not in text
     assert calls("GET")[-1][1] == "/admin/usage"
     assert calls("GET")[-1][2]["days"] == [str(gateway_admin.USAGE_DAYS)]
 
@@ -811,7 +812,7 @@ def test_the_mock_refuses_what_the_real_admin_api_refuses(admin):
     permission in the body, a request with no subject, and a window of days."""
     hdr = {"Authorization": f"Bearer {ADMIN_TOKEN}"}
 
-    r = requests.post(admin + "/admin/keys", json={"subject": DEV_USER, "uncensored": True},
+    r = requests.post(admin + "/admin/keys", json={"subject": DEV_USER, "restricted": True},
                       headers=hdr, timeout=10)
     assert r.status_code == 400
     assert "only the CLI moves a limit" in r.json()["error"]["message"]
@@ -878,7 +879,7 @@ def test_a_refused_token_is_reported_without_it(admin, monkeypatch):
 def test_formatting_helpers():
     assert gateway_admin.fmt_when(0) == "never"
     assert gateway_admin.fmt_when(None) == "never"
-    assert gateway_admin.fmt_when(1766361600).endswith("UTC")
+    assert gateway_admin.fmt_when(1766361600) == '<span title="EST">Dec 21 2025, 19:00</span>'
     header, body = gateway_admin.keys_table(
         [{"key_id": "brg_a", "label": "", "status": "active", "created": 0,
           "last_used": 0, "rate_limit_per_min": 0, "daily_token_budget": None}])
@@ -888,7 +889,7 @@ def test_formatting_helpers():
     header, body = gateway_admin.usage_table(
         [{"key_id": "brg_a", "label": "x", "daily_token_budget": 1000,
           "days": [{"day": today(), "requests": 2, "tokens_in": 100, "tokens_out": 50}]}])
-    row = [r for r in body if r[2] == today()][0]
+    row = [r for r in body if r[2] == gateway_admin.fmt_day(today())][0]
     assert row[3:] == ["2", "100", "50", "850 of 1,000"]
     total = [r for r in body if "total" in r[2]][0]
     assert total[3:] == ["2", "100", "50", "850 of 1,000"]

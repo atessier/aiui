@@ -1,0 +1,330 @@
+{
+ "card": {
+  "what": "a graphic card 4060 ti or better",
+  "target": 400.0,
+  "plan": {
+   "queries": {
+    "kijiji": [
+     "RTX 4060 Ti",
+     "RTX 4070",
+     "RTX 4080",
+     "RX 7800 XT"
+    ],
+    "shopping": [
+     "RTX 4060 Ti",
+     "RTX 4070"
+    ],
+    "web": [
+     "RTX 4060 Ti"
+    ]
+   },
+   "items": [
+    "RTX 4060 Ti",
+    "RTX 4070",
+    "RTX 4070 Super",
+    "RTX 4070 Ti",
+    "RTX 4080",
+    "RTX 4090",
+    "RX 7800 XT"
+   ],
+   "must": [],
+   "exclude": [],
+   "bundle": "a gaming PC that has one of these cards"
+  },
+  "listings": [
+   {
+    "title": "Gigabyte RTX 4060 Ti Eagle",
+    "price": 350,
+    "group": "match",
+    "reasons": [
+     [
+      "The card asked for",
+      "RTX 4060 Ti"
+     ]
+    ]
+   },
+   {
+    "title": "MSI GeForce RTX 4070 Ventus 12GB",
+    "price": 390,
+    "group": "match",
+    "reasons": [
+     [
+      "RTX 4070, better than the 4060 Ti asked for",
+      "RTX 4070"
+     ]
+    ]
+   },
+   {
+    "title": "Carte graphique RTX 4060 8 Go",
+    "price": 250,
+    "group": "drop",
+    "reasons": [
+     [
+      "A plain 4060, a lesser card than the 4060 Ti",
+      "RTX 4060 8 Go"
+     ]
+    ]
+   },
+   {
+    "title": "PC gamer Ryzen 7 RTX 4070 32 Go",
+    "price": 790,
+    "group": "bundle",
+    "reasons": [
+     [
+      "A whole PC with an RTX 4070 in it",
+      "PC gamer Ryzen 7 RTX 4070"
+     ]
+    ]
+   },
+   {
+    "title": "Support pour carte graphique RTX 4070",
+    "price": 15,
+    "group": "drop",
+    "reasons": [
+     [
+      "A holder for a card",
+      "Support pour carte graphique"
+     ]
+    ]
+   }
+  ]
+ },
+ "bike": {
+  "what": "road bike, carbon, 56 cm",
+  "target": 1500.0,
+  "plan": {
+   "queries": {
+    "kijiji": [
+     "carbon road bike 56",
+     "vélo de route carbone 56"
+    ],
+    "shopping": [
+     "carbon road bike 56",
+     "vélo de route carbone 56"
+    ],
+    "web": [
+     "carbon road bike 56"
+    ]
+   },
+   "items": [
+    "carbon road bike"
+   ],
+   "must": [
+    "carbon frame",
+    "size 56 cm"
+   ],
+   "exclude": [],
+   "bundle": ""
+  },
+  "listings": [
+   {
+    "title": "Specialized Tarmac SL6 carbon road bike 56cm",
+    "price": 1450,
+    "group": "match",
+    "reasons": [
+     [
+      "Carbon, in size 56 cm",
+      "carbon road bike 56cm"
+     ]
+    ]
+   },
+   {
+    "title": "Vélo de route Cervélo carbone taille 56",
+    "price": 1200,
+    "group": "match",
+    "reasons": [
+     [
+      "A carbon road bike in size 56",
+      "Vélo de route Cervélo carbone taille 56"
+     ]
+    ]
+   },
+   {
+    "title": "Cannondale SuperSix carbon frame 56cm, frame only",
+    "price": 700,
+    "group": "partial",
+    "reasons": [
+     [
+      "The frame alone, not a whole bike",
+      "frame only"
+     ]
+    ]
+   },
+   {
+    "title": "Trek Domane aluminium road bike 56cm",
+    "price": 800,
+    "group": "partial",
+    "reasons": [
+     [
+      "Aluminium, not carbon",
+      "aluminium"
+     ]
+    ]
+   },
+   {
+    "title": "Roadmaster kids bike 20 inch",
+    "price": 60,
+    "group": "drop",
+    "reasons": [
+     [
+      "A bike for children",
+      "kids bike"
+     ]
+    ]
+   }
+  ]
+ },
+ "barbecue": {
+  "what": "propane barbecue, 3 burners",
+  "target": 200.0,
+  "plan": {
+   "queries": {
+    "kijiji": [
+     "propane barbecue 3 burners",
+     "BBQ propane 3 brûleurs"
+    ],
+    "shopping": [
+     "propane barbecue 3 burners",
+     "BBQ propane 3 brûleurs"
+    ],
+    "web": [
+     "propane barbecue 3 burners"
+    ]
+   },
+   "items": [
+    "propane barbecue with 3 burners"
+   ],
+   "must": [
+    "propane",
+    "3 burners"
+   ],
+   "exclude": [],
+   "bundle": "a patio set sold with a barbecue"
+  },
+  "listings": [
+   {
+    "title": "BBQ au propane Weber 3 brûleurs",
+    "price": 180,
+    "group": "match",
+    "reasons": [
+     [
+      "On propane, with 3 burners",
+      "propane Weber 3 brûleurs"
+     ]
+    ]
+   },
+   {
+    "title": "Napoleon propane grill 4 burners",
+    "price": 150,
+    "group": "partial",
+    "reasons": [
+     [
+      "It has 4 burners, not 3",
+      "4 burners"
+     ]
+    ]
+   },
+   {
+    "title": "Patio table, 6 chairs and 3 burner propane BBQ",
+    "price": 390,
+    "group": "bundle",
+    "reasons": [
+     [
+      "Sold with a patio set",
+      "Patio table, 6 chairs"
+     ]
+    ]
+   },
+   {
+    "title": "Housse pour barbecue 3 brûleurs",
+    "price": 20,
+    "group": "drop",
+    "reasons": [
+     [
+      "Only a cover",
+      "Housse pour barbecue"
+     ]
+    ]
+   }
+  ]
+ },
+ "board": {
+  "what": "motherboard with mid-range CPU and 4 RAM slots",
+  "target": 250.0,
+  "plan": {
+   "queries": {
+    "kijiji": [
+     "motherboard CPU combo",
+     "carte mère processeur",
+     "motherboard Ryzen 5"
+    ],
+    "shopping": [
+     "motherboard CPU combo",
+     "carte mère processeur"
+    ],
+    "web": [
+     "motherboard CPU combo"
+    ]
+   },
+   "items": [
+    "motherboard with a mid-range CPU"
+   ],
+   "must": [
+    "mid-range CPU",
+    "4 RAM slots"
+   ],
+   "exclude": [],
+   "bundle": "a whole desktop PC"
+  },
+  "listings": [
+   {
+    "title": "B550 motherboard + Ryzen 5 5600X, 4 DIMM",
+    "price": 200,
+    "group": "match",
+    "reasons": [
+     [
+      "A Ryzen 5 is a mid-range CPU",
+      "Ryzen 5 5600X"
+     ],
+     [
+      "It has 4 slots for memory",
+      "4 DIMM"
+     ]
+    ]
+   },
+   {
+    "title": "Dell Optiplex tower i5 16GB",
+    "price": 300,
+    "group": "bundle",
+    "reasons": [
+     [
+      "A whole desktop PC",
+      "Dell Optiplex tower i5"
+     ]
+    ]
+   },
+   {
+    "title": "Motherboard B450 no CPU",
+    "price": 70,
+    "group": "partial",
+    "reasons": [
+     [
+      "The board alone",
+      "no CPU"
+     ]
+    ]
+   },
+   {
+    "title": "RAM DDR4 16GB kit",
+    "price": 40,
+    "group": "drop",
+    "reasons": [
+     [
+      "Memory only",
+      "RAM DDR4"
+     ]
+    ]
+   }
+  ]
+ }
+}

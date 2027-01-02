@@ -12,6 +12,7 @@ import json
 import re
 import threading
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -25,6 +26,8 @@ from test_encrypt import (ACCOUNT, BEFORE, CHAT, TURNS, Tab, click, fill, ran, s
 from test_session_cache import Backend
 
 import access
+import agent_format
+import agents_store
 import attachments
 import llm_backend
 import session_cache
@@ -33,6 +36,9 @@ import tab_key
 import unlock
 import vault
 
+AGENTS = str(Path(access.__file__).parent / "agents" / "app_agents.py")
+AGENT_KEYS = agent_format.Keys("a fake agent key, for tests")
+BRIEF = {"what": "x", "target": 5, "city": "Laval", "km": 5, "sources": ["web"]}
 ANN, VICTIM = "ann@example.org", "victim@example.org"
 OF_VICTIM = {"v_chat", "w_chat"}
 
@@ -67,6 +73,9 @@ def world(gate, monkeypatch):  # noqa: F811
     gate.fs.seed("users", owned(VICTIM), encryption_key={"version": 1})
     gate.fs.seed("users", VICTIM, email=VICTIM, encryption_key={"version": 1})
     gate.fs.seed("access", VICTIM, email=VICTIM, status="approved", name="V", reason="r")
+    gate.fs.seed("aiui_agents", "e" * 32, owner=owned(VICTIM), status="active", brief={})
+    gate.fs.seed(f"aiui_agents/{'e' * 32}/results", "r", owner=owned(VICTIM), unread=True)
+    monkeypatch.setattr(agents_store, "keys", lambda cfg: AGENT_KEYS)
     open_.client = session_cache.fs_client(session_store.load_config(str(unlock._CHAT_DIR)))[0]
     yield open_
     attachments._download.clear()
@@ -193,7 +202,42 @@ def journey(world):
     for call in (session_store.load_session, session_store.delete_session,
                  session_store.pin_session):
         assert not call(world.client, "chat", ANN, "gone")
+
+    agents_store.unlocked(world.client, ANN, b"\5" * 32)        # as the browser says it
+    one = agents_store.create(world.client, ANN, AGENT_KEYS, BRIEF, "Mine")
+    two = agents_store.create(world.client, ANN, AGENT_KEYS, BRIEF, "Mine")
+    for agent in (one, two):            # the runner's work, which is not the app's
+        world.fs.seed(f"aiui_agents/{agent}/results", "r1", owner=owned(ANN), unread=True, sealed=b"s",
+                      created_at=BEFORE)
+        world.fs.seed(f"aiui_agents/{agent}/results", "1" * 32, owner=owned(ANN), unread=False, sealed=b"s", created_at=BEFORE, run_at=BEFORE)
+    docs["aiui_agents"][one].update(last_run_at=BEFORE, last_run_kept=2)
+    docs["aiui_agents"][two].update(run_id="r2", run_started_at=BEFORE)         # and one that it is at
+    world.fs.seed(f"aiui_agents/{two}/runs", "r2", owner=owned(ANN), created_at=BEFORE, started_at=BEFORE, progress={"step": "plan"})
+    assert agents_store.runner(world.client) == {"started": None, "busy": False, **agents_store.RUN_NOW}
+    assert agents_store.run_of(world.client, ANN, two)["progress"] == {"step": "plan"}
+    agents_store.forget_unread()
+    assert agents_store.unread(world.client, ANN) == 2
+    page = unlock_with(world(ANN, AGENTS), key)
+    click(page, f"agents_results_{one}")
+    agents_store.mark_read(world.client, ANN, one, ["r1"])
+    move = {"hide": True, "results": {"1" * 32: "eA=="}, "prints": ["2" * 64], "price": 5}
+    agents_store.hide(world.client, ANN, one, move)
+    assert [a["kept"] for a in agents_store.overview(world.client, ANN, AGENT_KEYS) if a["id"] == one] == [1]
+    agents_store.hide(world.client, ANN, one, {**move, "hide": False})
+    agents_store.edit(world.client, ANN, AGENT_KEYS, one, BRIEF, "Mine")
+    click(page, f"agents_pause_{one}")
+    click(click(page, f"agents_delete_{one}"), f"agents_sure_{one}")
+    for call in (agents_store.results, agents_store.pause, agents_store.delete, agents_store.request_run,
+                 agents_store.run_of, lambda *who: agents_store.hide(*who, {"hide": True, "results": {"r": ""}, "prints": []})):
+        with pytest.raises(agents_store.NotFound):
+            call(world.client, ANN, "e" * 32)       # refused after reading whose it is
+    assert world.audit.problems == [
+        f"get aiui_agents/{'e' * 32} as {ANN}: somebody else's"] * 6
+    del world.audit.problems[:]
+    assert set(docs["aiui_agents"]) == {two, "e" * 32}
+    at = unlock_with(world(ANN, ACCOUNT), key)
     click(fill(at, "account_typed", "DELETE"), "account_delete_all")
+    assert set(docs["aiui_agents"]) == {"e" * 32}
     assert set(docs["aiui_chat_sessions"]) == OF_VICTIM and not files_of(world, ANN)
 
     at = world(ANN)                             # that took the key too
@@ -217,10 +261,10 @@ def test_a_whole_journey_touches_nobody_elses_data(world):
     assert world.audit.problems == []
     assert (of_victim(world.fs), files_of(world, VICTIM)) == before
     # that it was a whole one: every kind of call, from every place in the app
-    assert {(op, kind) for kind in ("chats", "messages")
+    assert {(op, kind) for kind in ("chats", "messages", "aiui_agents", "under an agent")
             for op in ("query", "write", "delete")} | {
-        ("get", "chats"), ("get", "users"), ("write", "users"), ("delete", "users"), ("get", "access"),
-        ("write", "access"), ("query", "access"), *(
+        ("get", "chats"), ("get", "aiui_agents"), ("get", "under an agent"), ("get", "aiui_runner"), ("get", "users"), ("write", "users"), ("delete", "users"), ("get", "access"),
+        ("write", "access"), ("query", "access"), ("get", "token_ratios"), *(
             (op, "files") for op in ("list", "exists", "read", "write", "delete"))} == \
         world.audit.seen
     assert world.audit.unvisited() == []

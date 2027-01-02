@@ -29,6 +29,8 @@ app's config.json:
   secret_owner_hmac      — secret name holding the key that makes the owner id
                            out of an address, owner_id() below
                            (default: aiui-owner-hmac)
+  secret_agent_key       — secret name holding the key that the agents' briefs are
+                           encrypted with, agents_store.py (default: aiui-agent-key)
   gcs_bucket             — bucket holding chat attachments (see attachments.py).
                            Unset means attachments live only in the browser
                            session and are dropped when it ends.
@@ -112,6 +114,7 @@ ENV_OVERRIDES = {
     "secret_firebase_config": "SECRET_FIREBASE_CONFIG",
     "secret_serper_key": "SECRET_SERPER_KEY",
     "secret_owner_hmac": "SECRET_OWNER_HMAC",
+    "secret_agent_key": "SECRET_AGENT_KEY",
     "gcs_bucket": "GCS_BUCKET",
     "stored_in": "AIUI_STORED_IN",      # where the Account page says the chats are saved
 }
@@ -709,6 +712,8 @@ KEY_FIELD = "encryption_key"
 # each says when all of it was, and from then on nothing looks for any.
 FILES_FIELD = "files_moved_at"              # the images: attachments.update_older()
 MOVED_FIELD = "messages_moved_at"           # the chats: update_older()
+# What agents_store.py keeps here, all of it about the pair that comes from the data key.
+AGENT_FIELDS = ("agent_results_key", "agents_unlocked_at", "agents_changed_at")
 
 
 def load_key_record(client, user):
@@ -801,7 +806,7 @@ def delete_key_record(client, user):
     here, there = mine.get(), before.get()
     if not here.exists and not there.exists:
         return
-    gone = (KEY_FIELD, FILES_FIELD, MOVED_FIELD, *GONE_FIELDS)
+    gone = (KEY_FIELD, FILES_FIELD, MOVED_FIELD, *AGENT_FIELDS, *GONE_FIELDS)
     rest = {k: v for k, v in _kept(_fields(there), user).items()
             if k not in gone and k not in _fields(here)}
     batch = client.batch()
@@ -863,6 +868,19 @@ def save_web_access(client, email, value: bool) -> None:
         pass                          # the switch still works for this session
 
 
+def load_zone(client, email) -> dict:
+    """{name, chosen}: the user's time zone, and whether they chose it on Account. {} if there is none yet."""
+    if client is None:
+        return {}
+    zone = (_fields(_profile(client, owner_id(email)).get()).get("prefs") or {}).get("time_zone")
+    return zone if isinstance(zone, dict) else {}
+
+
+def save_zone(client, email, name, chosen) -> None:
+    if client is not None:
+        _profile(client, owner_id(email)).set({"prefs": {"time_zone": {"name": name, "chosen": bool(chosen)}}}, merge=True)
+
+
 # --- a chat in the store ---------------------------------------------------------
 # The chat's document holds {app, owner, updated_at, count, enc_title}, and pinned_at if
 # it is pinned; message n is
@@ -873,6 +891,12 @@ def save_web_access(client, email, value: bool) -> None:
 # of the chat. Firestore does not delete the messages with their chat, so that is done
 # here, the messages first.
 #
+# A message (its attachments' text included) that is over BODY_BYTES once encrypted is
+# an object in the attachments bucket, in the folder of its chat, and its document's
+# `enc` says where: {v, path, size} in place of {v, data}. It is the same ciphertext,
+# tied to the same chat, place and owner. Whatever empties that folder deletes it:
+# attachments.delete_chat() and delete_all().
+#
 # Before, a chat was one document with the address in it: {app, user, updated_at} and
 # `enc` with everything in one blob, tied to the address, or `title` and `messages` in
 # plain text. update_older() moves them; nothing else reads them.
@@ -881,6 +905,93 @@ MESSAGES = "messages"
 _OLD_FIELDS = ("user", "enc", "title", "messages")
 _COMMIT_OPS = 400               # Firestore takes 500 writes and 10 MiB in one commit
 _COMMIT_BYTES = 8 << 20
+BODY_BYTES = 256 << 10          # a longer message goes to the bucket
+_INLINE_MAX = 1_000_000         # without a bucket: what a document has room for
+BODIES = "messages/"            # their folder, inside the chat's
+
+_CHAT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chat")
+
+
+class LostBody(vault.Unreadable):
+    """A long message whose object is not in the bucket."""
+
+    def __init__(self):
+        Exception.__init__(self, "a long message of this chat is missing from storage")
+
+
+def _bodies_bucket():
+    """(bucket, error), as get_bucket(): the chat page's, whichever page asks."""
+    import attachments      # it imports this module
+    return attachments.bucket_for(load_config(_CHAT_DIR))
+
+
+def is_body(path):
+    """Whether an object's name is that of a long message, and not of an attached file."""
+    return path.split("/")[3:4] == [BODIES.rstrip("/")]
+
+
+def _body_folder(owner, session_id):
+    return f"attachments/{owner}/{session_id}/{BODIES}"
+
+
+def _put_body(dek, owner, session_id, n, message, enc):
+    """What the document of message n holds: `enc` as it is, or, for a long one, where
+    it now is in the bucket. The name says nothing of the content, and is the same if
+    the save is tried again."""
+    data = enc["data"]
+    if len(data) <= BODY_BYTES:
+        return enc
+    bucket, err = _bodies_bucket()
+    if bucket is None:
+        if err:
+            raise RuntimeError(f"a long message could not be stored: {err}")
+        if len(data) <= _INLINE_MAX:
+            return enc
+        raise RuntimeError(f"a message of {len(data) / 1e6:.1f} MB is too long to save without "
+                           "an attachments bucket (gcs_bucket)")
+    name = vault.file_name(dek, f"message {n} {_digest(message).hex()}")
+    path = f"{_body_folder(owner, session_id)}{_message_id(n)}-{name}.enc"
+    bucket.blob(path).upload_from_string(data, content_type="application/octet-stream")
+    return {"v": enc["v"], "path": path, "size": len(data)}
+
+
+def _with_body(owner, session_id, enc):
+    """The `enc` of a message with its data, wherever that is. Raises LostBody, never
+    gives an empty message for one that is gone."""
+    if not isinstance(enc, dict) or "path" not in enc:
+        return enc
+    path = str(enc["path"])
+    if not path.startswith(_body_folder(owner, session_id)):
+        raise vault.Unreadable()
+    bucket, err = _bodies_bucket()
+    if bucket is None:
+        raise RuntimeError("a long message of this chat could not be read: "
+                           + (err or "no attachments bucket is configured (gcs_bucket)"))
+    try:
+        data = bucket.blob(path).download_as_bytes()
+    except Exception as e:
+        if getattr(e, "code", None) == 404:
+            raise LostBody() from None
+        raise
+    return {"v": enc.get("v"), "data": data}
+
+
+def _body_path(doc):
+    """Where the body of a stored message is, or None if it is in the document."""
+    enc = (doc.to_dict() or {}).get("enc")
+    return enc.get("path") if isinstance(enc, dict) else None
+
+
+def _delete_bodies(paths):
+    """Delete objects no message names any more. One that stays goes with its chat."""
+    if not paths:
+        return
+    bucket, _ = _bodies_bucket()
+    for path in paths if bucket is not None else ():
+        try:
+            bucket.blob(path).delete()
+        except Exception as e:
+            print(f"[aiui:sessions] an old message object was left: {type(e).__name__}", flush=True)
 
 
 def _ref(client, app, session_id):
@@ -912,17 +1023,20 @@ def title_of(app, user, session_id, stored):
 
 
 def _content(app, user, ref, stored):
-    """{title, messages} of a chat. Raises as title_of()."""
+    """({title, messages}, {n: path} of the long messages) of a chat. Raises as title_of()."""
     dek, owner = vault.dek_for(user), owner_id(user)
     title, count = title_of(app, user, ref.id, stored)
     docs = _message_docs(ref, owner) if count else {}
-    messages = []
+    messages, bodies = [], {}
     for n in range(count):
         doc = docs.get(_message_id(n))
         if doc is None:
             raise vault.Unreadable()
-        messages.append(vault.unseal(dek, app, ref.id, owner, doc.to_dict().get("enc"), n))
-    return {"title": title, "messages": messages}
+        enc = _with_body(owner, ref.id, doc.to_dict().get("enc"))
+        messages.append(vault.unseal(dek, app, ref.id, owner, enc, n))
+        if _body_path(doc):
+            bodies[n] = _body_path(doc)
+    return {"title": title, "messages": messages}, bodies
 
 
 def _older_content(app, user, session_id, stored):
@@ -993,29 +1107,32 @@ def _digest(message):
         "utf-8", "surrogatepass")).digest()
 
 
-def _remember(app, user, session_id, updated_at, messages):
+def _remember(app, user, session_id, updated_at, messages, bodies):
     """What this browser session knows to be stored of the chat it has open, so
     that its next save need not read it again."""
     st.session_state[f"_stored_{app}"] = (user, session_id, updated_at,
-                                          [_digest(m) for m in messages])
+                                          [_digest(m) for m in messages], bodies)
 
 
 def _known(app, user, ref, stored):
-    """({n: digest} of the messages in the store, ids there that are beyond them).
-    From memory if nobody else has saved the chat since."""
+    """({n: digest} of the messages in the store, all ids there, {n: path} of the long
+    ones). From memory if nobody else has saved the chat since."""
     memory = st.session_state.get(f"_stored_{app}")
     if memory and memory[:3] == (user, ref.id, stored.get("updated_at")) \
             and len(memory[3]) == stored.get("count"):
-        return dict(enumerate(memory[3])), []
-    dek, owner, known, others = vault.dek_for(user), owner_id(user), {}, []
+        return dict(enumerate(memory[3])), [], dict(memory[4])
+    dek, owner, known, others, bodies = vault.dek_for(user), owner_id(user), {}, [], {}
     for doc_id, doc in _message_docs(ref, owner).items():
         others.append(doc_id)
         try:
             n = int(doc_id)
-            known[n] = _digest(vault.unseal(dek, app, ref.id, owner, doc.to_dict().get("enc"), n))
+            if _body_path(doc):
+                bodies[n] = _body_path(doc)
+            enc = _with_body(owner, ref.id, doc.to_dict().get("enc"))
+            known[n] = _digest(vault.unseal(dek, app, ref.id, owner, enc, n))
         except (ValueError, vault.Unreadable):
             pass                                # not as it should be: written again
-    return known, others
+    return known, others, bodies
 
 
 def _write_chat(client, app, user, ref, snap, title, messages, updated_at):
@@ -1024,20 +1141,28 @@ def _write_chat(client, app, user, ref, snap, title, messages, updated_at):
     it was read; raises then (_raced)."""
     dek, owner = _data_key(client, user), owner_id(user)
     stored = (snap.to_dict() or {}) if snap.exists else {}
-    known, others = _known(app, user, ref, stored) if snap.exists else ({}, [])
+    known, others, bodies = _known(app, user, ref, stored) if snap.exists else ({}, [], {})
+    unnamed = [bodies.pop(n) for n in list(bodies) if n >= len(messages)]
     head = {"app": app, "owner": owner, "updated_at": updated_at, "count": len(messages),
             "enc_title": vault.seal(dek, app, ref.id, owner, title, "title")}
     commits, size = [[]], 0
     for n, message in enumerate(messages):
         if known.get(n) == _digest(message):
             continue
-        enc = vault.seal(dek, app, ref.id, owner, message, n)
+        enc = _put_body(dek, owner, ref.id, n, message,
+                        vault.seal(dek, app, ref.id, owner, message, n))
+        before = bodies.pop(n, None)
+        if "path" in enc:
+            bodies[n] = enc["path"]
+        if before and before != enc.get("path"):
+            unnamed.append(before)
+        weight = len(enc.get("data", b""))
         if commits[-1] and (len(commits[-1]) >= _COMMIT_OPS
-                            or size + len(enc["data"]) > _COMMIT_BYTES):
+                            or size + weight > _COMMIT_BYTES):
             commits.append([])
             size = 0
         commits[-1].append((_message_id(n), {"owner": owner, "enc": enc}))
-        size += len(enc["data"])
+        size += weight
     if len(commits) > 1 and not snap.exists:
         # Messages without a chat would never be found again: the chat first.
         ref.create({**head, "count": 0})
@@ -1053,9 +1178,10 @@ def _write_chat(client, app, user, ref, snap, title, messages, updated_at):
             else:
                 batch.create(ref, head)
         batch.commit()
-    _remember(app, user, ref.id, updated_at, messages)
+    _remember(app, user, ref.id, updated_at, messages, bodies)
     kept = {_message_id(n) for n in range(len(messages))}
     _delete_messages(client, ref, [d for d in others if d not in kept])
+    _delete_bodies(unnamed)
 
 
 def _delete_messages(client, ref, ids):
@@ -1104,13 +1230,13 @@ def load_session(client, app, user, session_id):
         if stored.get("owner") != owner_id(user):
             return None
         try:
-            data = _content(app, user, ref, stored)
+            data, bodies = _content(app, user, ref, stored)
         except vault.Unreadable:
             if seen == snap.update_time:
                 raise
             seen = snap.update_time     # once more, if it was being saved just then
             continue
-        _remember(app, user, session_id, stored.get("updated_at"), data["messages"])
+        _remember(app, user, session_id, stored.get("updated_at"), data["messages"], bodies)
         return data
 
 

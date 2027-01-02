@@ -133,7 +133,8 @@ def test_denied_names_are_dropped_when_the_list_is_read():
                                            ("aiui", "shopping_search"),
                                            ("universal_fetch", "fetch_search"),
                                            ("sd-image-async", "generate_image"),
-                                           ("sd-image-hq", "generate_image")]
+                                           ("sd-image-hq", "generate_image"),
+                                           *(("grocery", t) for t in ("deals", "price", "history", "status"))]
     # junk is skipped, a repeat does not double the tool
     assert mcp_tools.parse_allowlist("nonsense,,safe-web:web_search,") == \
         [("safe-web", "web_search")]

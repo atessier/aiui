@@ -38,14 +38,14 @@ CATALOG = {
          "family_vision": {"qwen4-unc-v6": False, "qwen4-vl": True},
          "models": [
              {"id": "CA-1/strata", "engine": "strata", "label": "Strata (mock)",
-              "state": "active", "uncensored": False, "family": None, "vision": False},
+              "state": "active", "restricted": False, "family": None, "vision": False},
              {"id": "CA-1/vlm", "engine": "llama.cpp", "label": "Vision model (mock)",
-              "state": "inactive", "uncensored": False, "family": None, "vision": True},
-             {"id": "CA-1/unc", "engine": "llama.cpp", "label": "Uncensored (mock)",
-              "state": "inactive", "uncensored": True, "family": "qwen4-unc-v6",
+              "state": "inactive", "restricted": False, "family": None, "vision": True},
+             {"id": "CA-1/unc", "engine": "llama.cpp", "label": "Qwen4 (mock)",
+              "state": "inactive", "restricted": True, "family": "qwen4-unc-v6",
               "vision": False},
              {"id": "CA-1/vla", "engine": "llama.cpp", "label": "Sees A (mock)",
-              "state": "active", "uncensored": False, "family": "qwen4-vl",
+              "state": "active", "restricted": False, "family": "qwen4-vl",
               "vision": True},
          ]},
         {"name": "CA-2", "display_name": "CA-2", "location_label": "Halifax",
@@ -54,11 +54,11 @@ CATALOG = {
          "families": ["qwen4-unc-v6", "qwen4-vl"],
          "family_vision": {"qwen4-unc-v6": False, "qwen4-vl": True},
          "models": [
-             {"id": "CA-2/llama-uncensored", "engine": "llama.cpp",
-              "label": "Uncensored v6 (mock)", "state": "active", "uncensored": True,
+             {"id": "CA-2/llama-restricted", "engine": "llama.cpp",
+              "label": "v6 (mock)", "state": "active", "restricted": True,
               "family": "qwen4-unc-v6", "vision": False},
              {"id": "CA-2/vlb", "engine": "llama.cpp", "label": "Sees B (mock)",
-              "state": "inactive", "uncensored": False, "family": "qwen4-vl",
+              "state": "inactive", "restricted": False, "family": "qwen4-vl",
               "vision": True},
          ]},
     ],
@@ -67,9 +67,9 @@ CATALOG = {
          "owned_by": "rig-gateway", "machine": "any", "family": "qwen4-unc-v6",
          "state": "active", "vision": False,
          "members": [{"id": "CA-1/unc", "machine": "CA-1", "state": "inactive",
-                      "label": "Uncensored (mock)"},
-                     {"id": "CA-2/llama-uncensored", "machine": "CA-2", "state": "active",
-                      "label": "Uncensored v6 (mock)"}],
+                      "label": "Qwen4 (mock)"},
+                     {"id": "CA-2/llama-restricted", "machine": "CA-2", "state": "active",
+                      "label": "v6 (mock)"}],
          "machines": ["CA-1", "CA-2"]},
         {"id": "any/qwen4-vl", "object": "model", "created": 1,
          "owned_by": "rig-gateway", "machine": "any", "family": "qwen4-vl",
@@ -206,7 +206,7 @@ def test_every_models_machine_is_one_entry_and_a_family_never_is(gateway_env, mo
     rig_gateway.catalog(force=True)
     entries = rig_gateway.model_entries()
     assert [e["id"] for e in entries] == ["CA-1/strata", "CA-1/vlm", "CA-1/unc",
-                                          "CA-1/vla", "CA-2/llama-uncensored",
+                                          "CA-1/vla", "CA-2/llama-restricted",
                                           "CA-2/vlb"]
     assert all(e["kind"] == "model" for e in entries)
     assert not any(str(e["id"]).startswith("any/") for e in entries)
@@ -215,10 +215,10 @@ def test_every_models_machine_is_one_entry_and_a_family_never_is(gateway_env, mo
     assert by_id["CA-1/unc"]["machine"] == "CA-1"
     assert by_id["CA-1/unc"]["group"] == "CA-1"
     assert by_id["CA-2/vlb"]["group"] == "CA-2"
-    # the same model on two machines stays two entries: CA-1's uncensored member
+    # the same model on two machines stays two entries: CA-1's restricted member
     # is listed even though its family is offered by the gateway
     assert by_id["CA-1/unc"]["state"] == "inactive"
-    assert by_id["CA-2/llama-uncensored"]["state"] == "active"
+    assert by_id["CA-2/llama-restricted"]["state"] == "active"
 
 
 def test_the_model_box_shows_the_label_then_the_machine_then_the_status(gateway_env, mock):
@@ -230,9 +230,9 @@ def test_the_model_box_shows_the_label_then_the_machine_then_the_status(gateway_
     # location on a menu line, that is the map's.
     assert options == ["Strata (mock) · CA-1 — running",
                        "Vision model (mock) · CA-1 — not available right now",
-                       "Uncensored (mock) · CA-1 — not available right now",
+                       "Qwen4 (mock) · CA-1 — not available right now",
                        "Sees A (mock) · CA-1 — running",
-                       "Uncensored v6 (mock) · CA-2 — running",
+                       "v6 (mock) · CA-2 — running",
                        "Sees B (mock) · CA-2 — not available right now"]
     # and there is no second box: one pick says the machine and the model
     assert [b.label for b in at.sidebar.selectbox] == ["Model"]
@@ -262,14 +262,14 @@ def test_a_stopped_model_is_warned_about_and_never_requested(gateway_env, mock):
 # --- the same model on two machines (P3) ----------------------------------------
 
 def test_a_model_two_machines_run_is_two_entries_and_two_lines():
-    """CA-1/unc and CA-2/llama-uncensored are both family qwen4-unc-v6. Each
+    """CA-1/unc and CA-2/llama-restricted are both family qwen4-unc-v6. Each
     stays an entry, under its own machine — which is what tells the two lines
     apart now that the family is not one."""
     entries = rig_gateway.model_entries(CATALOG)
     unc = [e for e in entries if str(e["entry"].get("family") or "") == "qwen4-unc-v6"]
-    assert [e["id"] for e in unc] == ["CA-1/unc", "CA-2/llama-uncensored"]
+    assert [e["id"] for e in unc] == ["CA-1/unc", "CA-2/llama-restricted"]
     assert [e["group"] for e in unc] == ["CA-1", "CA-2"]
-    lines = [l for l in rig_gateway.model_options(entries) if "ncensored" in l]
+    lines = [l for l in rig_gateway.model_options(entries) if l.startswith(("Qwen4 (mock)", "v6 (mock)"))]
     assert len(lines) == 2 and lines[0] != lines[1]
     # and no duplicate-suffix "(<id>)": the machine tells the two lines apart
     assert all(not line.endswith(")") for line in lines)
@@ -279,26 +279,26 @@ def test_the_two_machines_share_one_label_and_it_is_the_machine_that_tells(gatew
     """The same label on two machines: the line names the machine, so both read
     distinctly and neither gets a duplicate suffix."""
     labeled = json.loads(json.dumps(CATALOG))
-    labeled["machines"][0]["models"][2]["label"] = "Uncensored (mock)"
-    labeled["machines"][1]["models"][0]["label"] = "Uncensored (mock)"
+    labeled["machines"][0]["models"][2]["label"] = "Qwen4 (mock)"
+    labeled["machines"][1]["models"][0]["label"] = "Qwen4 (mock)"
     gateway_env.setattr(Handler, "catalog", labeled)
     at = user_page(mock, gateway_env)
-    options = [o for o in boxes(at)["Model"].options if "Uncensored (mock)" in o]
-    assert options == ["Uncensored (mock) · CA-1 — not available right now",
-                       "Uncensored (mock) · CA-2 — running"]
+    options = [o for o in boxes(at)["Model"].options if "Qwen4 (mock)" in o]
+    assert options == ["Qwen4 (mock) · CA-1 — not available right now",
+                       "Qwen4 (mock) · CA-2 — running"]
 
 
 def test_a_line_sends_the_machine_it_names(gateway_env, mock):
     """P3's point: the pick says where the request goes. Asking CA-2's
-    uncensored model reaches CA-2, not the family's other member."""
+    restricted model reaches CA-2, not the family's other member."""
     at = user_page(mock, gateway_env)
-    boxes(at)["Model"].set_value("Uncensored v6 (mock) · CA-2 — running")
+    boxes(at)["Model"].set_value("v6 (mock) · CA-2 — running")
     at.run()
-    assert at.session_state[rig_gateway.MODEL_KEY] == "CA-2/llama-uncensored"
+    assert at.session_state[rig_gateway.MODEL_KEY] == "CA-2/llama-restricted"
     at.chat_input[0].set_value("hi")
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert sent_models() == ["CA-2/llama-uncensored"]
+    assert sent_models() == ["CA-2/llama-restricted"]
 
 
 # --- vision in one place ---------------------------------------------------------
@@ -325,13 +325,13 @@ def test_the_upload_appears_only_for_a_model_that_sees(gateway_env, mock):
 
 
 def test_the_upload_follows_the_model_picked_on_its_own_machine(gateway_env, mock):
-    """One entry, one machine, one answer: CA-2's uncensored model cannot see
+    """One entry, one machine, one answer: CA-2's restricted model cannot see
     and CA-1's Sees A can, and the upload follows the line picked."""
     at = user_page(mock, gateway_env)
     boxes(at)["Model"].set_value("Sees A (mock) · CA-1 — running")
     at.run()
     assert at.chat_input[0].proto.accept_file
-    boxes(at)["Model"].set_value("Uncensored v6 (mock) · CA-2 — running")
+    boxes(at)["Model"].set_value("v6 (mock) · CA-2 — running")
     at.run()
     assert not at.chat_input[0].proto.accept_file
     assert not any("Attach images" in str(c.value) for c in at.sidebar.caption)
@@ -364,12 +364,12 @@ def test_a_reply_is_attributed_to_the_machine_that_answered(gateway_env, mock):
     """The caption follows X-Rig-Machine — here CA-1, the door the mock answers
     on — not the machine the line named."""
     at = user_page(mock, gateway_env)
-    boxes(at)["Model"].set_value("Uncensored v6 (mock) · CA-2 — running")
+    boxes(at)["Model"].set_value("v6 (mock) · CA-2 — running")
     at.run()
     at.chat_input[0].set_value("hi")
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert sent_models() == ["CA-2/llama-uncensored"]
+    assert sent_models() == ["CA-2/llama-restricted"]
     assert any(str(c.value).startswith("CA-1 · ") for c in at.main.caption)
     assert any(REPLY in str(m.value) for m in at.markdown)
 
@@ -446,9 +446,9 @@ def test_label_of_model_reads_the_catalogues_label_not_the_id():
         # one: the family's label when the catalogue carries it, its name else
         assert rig_gateway.label_of_model("any/qwen4-unc-v6") == "qwen4-unc-v6"
         labelled = json.loads(json.dumps(CATALOG))
-        labelled["families"][0]["label"] = "Qwen4 uncensored"
+        labelled["families"][0]["label"] = "Qwen4"
         rig_gateway._cache["cat"] = labelled
-        assert rig_gateway.label_of_model("any/qwen4-unc-v6") == "Qwen4 uncensored"
+        assert rig_gateway.label_of_model("any/qwen4-unc-v6") == "Qwen4"
         rig_gateway._cache["cat"] = CATALOG
         # an id the catalogue does not list, or none at all: nothing, never
         # the internal id
@@ -524,11 +524,11 @@ def test_what_the_map_highlights(gateway_env, mock):
 
 def test_the_answering_machine_is_remembered_for_the_map(gateway_env, mock):
     at = user_page(mock, gateway_env)
-    boxes(at)["Model"].set_value("Uncensored v6 (mock) · CA-2 — running")
+    boxes(at)["Model"].set_value("v6 (mock) · CA-2 — running")
     at.run()
     at.chat_input[0].set_value("hi")
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert sent_models() == ["CA-2/llama-uncensored"]
+    assert sent_models() == ["CA-2/llama-restricted"]
     # the session keeps the header value — CA-1, the door the mock answers on
     assert at.session_state[rig_gateway.ANSWERED_KEY] == "CA-1"

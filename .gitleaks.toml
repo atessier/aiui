@@ -1,0 +1,7 @@
+# For gitleaks: its own rules, without one false alarm.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Base64 of libsodium's WebAssembly in python/static/sodium/libsodium.mjs, which looks like an AWS key id. test_agents_crypto.py checks the file's SHA-256."
+regexes = ['''^ABIANBAXRNDQBBACEBIA$''', '''^ASIABBADYC4AFBACEDDA$''', '''^ABIAAAATAAAAFAAAABUA$''']

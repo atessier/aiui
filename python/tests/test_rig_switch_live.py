@@ -3,7 +3,7 @@
 Two mocks run: 8603 is the "main-rig" (test.local.toml, no [[models]] → the
 server's fallback catalogue: qwen/strata/unc/images, machine name
 "main-rig") and 8606 is "rig2" (the catalogue of
-rig-switch's deploy/ example: three llama.cpp models, two flagged uncensored, one GPU group
+rig-switch's deploy/ example: three llama.cpp models, two flagged restricted, one GPU group
 "all"). Nothing here touches the real rig-switch (:8093/:8098) or real systemd
 units — the mocks fake the
 whole machine in memory. The app-level tests run chat/app_chat.py headless
@@ -23,10 +23,12 @@ Covers:
      running model                   test_busy_refusal_shows_running_model
   4. multi-instance: RIG_SWITCHES_JSON with a per-instance token_env
      switches the rig2 mock    test_multi_instance_switches_rig2
-  5. uncensored hidden from non-owners — by the catalogue's uncensored
-     flag and by model-id patterns    test_uncensored_hidden_from_non_owner
-     test_uncensored_visible_to_owner
+  5. restricted hidden from non-owners — by the catalogue's restricted
+     flag and by model-id patterns    test_restricted_hidden_from_non_owner
+     test_restricted_visible_to_owner
   6. no force path                  test_no_force_path_in_request_or_ui
+
+rig-switch is read from RIG_SWITCH_DIR, or ~/workspace/rig-switch.
 
 Run:  AIUI_LIVE=1 <venv>/bin/python -m pytest python/tests/test_rig_switch_live.py -v
 """
@@ -55,7 +57,7 @@ from streamlit.testing.v1 import AppTest
 
 PYDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHAT_APP = os.path.join(PYDIR, "chat", "app_chat.py")
-MOCK_DIR = os.path.expanduser("~/workspace/rig-switch")
+MOCK_DIR = os.path.abspath(os.path.expanduser(os.environ.get("RIG_SWITCH_DIR", "").strip() or "~/workspace/rig-switch"))
 MOCK_SCRIPT = os.path.join(MOCK_DIR, "rig_switch.py")
 MOCK_TOML = os.path.join(MOCK_DIR, "test.local.toml")
 MOCK_URL = "http://127.0.0.1:8603"
@@ -196,7 +198,7 @@ def mock_hold(tmp_path):
 STUB_PORT = 8605
 STUB_URL = f"http://127.0.0.1:{STUB_PORT}/v1"
 # The model ids themselves are what gets classified: one matches the default
-# uncensored patterns ("heretic"), the rest are clean.
+# restricted patterns ("heretic"), the rest are clean.
 STUB_MODELS = ["rig2-heretic-9b", "rig2-clean-8b"]
 
 
@@ -504,7 +506,7 @@ def test_multi_instance_switches_rig2(env, mock, mock_tex):
     cat = cat.json() or {}
     assert cat.get("machine") == "rig2", cat
     assert {m["id"] for m in cat.get("models", [])} == \
-        {"llama-qwen4", "llama-uncensored", "llama-35b"}, cat
+        {"llama-qwen4", "llama-restricted", "llama-35b"}, cat
 
     # The rig2 mock runs nothing yet; picking its pair switches it —
     # and leaves the main-rig mock alone.
@@ -518,34 +520,34 @@ def test_multi_instance_switches_rig2(env, mock, mock_tex):
                and "who=" + dev_local.DEFAULT_DEV_EMAIL in ln for ln in lines), lines
 
 
-# --- 5. uncensored visibility (catalogue flag + model-id patterns) -------------------
+# --- 5. restricted visibility (catalogue flag + model-id patterns) -------------------
 
 UNC_ROWS = [
     # rig2-style: clean label AND clean url — but /v1/models serves a
-    # model id matching the uncensored patterns ("heretic").
+    # model id matching the restricted patterns ("heretic").
     {"label": "rig2", "url": STUB_URL},
     {"label": "strata-alt", "url": "http://127.0.0.1:9/v1"},  # unreachable, kept
 ]
 
 
-def test_uncensored_hidden_from_non_owner(env, mock, mock_tex, mock_stub):
+def test_restricted_hidden_from_non_owner(env, mock, mock_tex, mock_stub):
     tex_two_instances(env, mock_tex)
     at = run_app(env, backends=UNC_ROWS)
 
     # main-rig · llama.cpp: the catalogue's "unc" entry is hidden from a
-    # non-owner even though its label looks clean ("Qwen4 uncensored").
+    # non-owner even though its label looks clean ("Qwen4").
     ms = model_picker(at)
     assert ms is not None, [s.label for s in at.selectbox]
     assert not any("(unc)" in str(o) for o in ms.options), ms.options
     assert any("(qwen)" in str(o) for o in ms.options), ms.options
 
-    # rig2 · llama.cpp: both entries flagged uncensored in the catalogue
+    # rig2 · llama.cpp: both entries flagged restricted in the catalogue
     # are hidden — llama-35b by its catalogue flag (its id matches no pattern);
     # the clean one stays. (The mock already runs llama-qwen4 from the
     # multi-instance test, so this pick switches nothing.)
     at = pick_backend(at, "rig2")
     ms = model_picker(at)
-    assert not any("llama-uncensored" in str(o) for o in ms.options), ms.options
+    assert not any("llama-restricted" in str(o) for o in ms.options), ms.options
     assert not any("llama-35b" in str(o) for o in ms.options), ms.options
     assert any("llama-qwen4" in str(o) for o in ms.options), ms.options
 
@@ -553,17 +555,17 @@ def test_uncensored_hidden_from_non_owner(env, mock, mock_tex, mock_stub):
     assert all("result=ok" not in ln for ln in log_lines(env)), log_lines(env)
 
 
-def test_uncensored_visible_to_owner(env, mock, mock_tex, mock_stub):
+def test_restricted_visible_to_owner(env, mock, mock_tex, mock_stub):
     tex_two_instances(env, mock_tex)
     env["mp"].setenv("RIG_SWITCH_OWNERS", dev_local.DEFAULT_DEV_EMAIL)
     at = run_app(env, backends=UNC_ROWS)
 
-    # The owner sees the uncensored catalogue entries on both machines …
+    # The owner sees the restricted catalogue entries on both machines …
     ms = model_picker(at)
     assert any("(unc)" in str(o) for o in ms.options), ms.options
     at = pick_backend(at, "rig2")
     ms = model_picker(at)
-    assert any("llama-uncensored" in str(o) for o in ms.options), ms.options
+    assert any("llama-restricted" in str(o) for o in ms.options), ms.options
     assert any("llama-35b" in str(o) for o in ms.options), ms.options
 
 

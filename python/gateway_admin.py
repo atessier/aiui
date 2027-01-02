@@ -30,13 +30,16 @@ Streamlit is never imported here (the same discipline as `rig_gateway.py`).
 """
 from __future__ import annotations
 
+import html
 import os
 import time
+from datetime import timedelta
 from urllib.parse import quote
 
 import requests
 
 import rig_gateway
+import times
 
 ENV_ADMIN_URL = "AIUI_GATEWAY_ADMIN_URL"
 ENV_ADMIN_TOKEN = "AIUI_GATEWAY_ADMIN_TOKEN"
@@ -136,13 +139,14 @@ def _failure(status: int, data) -> AdminError:
     return AdminError(_scrub(message), status=status, code=code)
 
 
-def _request(method: str, path: str, params: dict | None = None, body: dict | None = None):
+def _request(method: str, path: str, params: dict | None = None, body: dict | None = None,
+             timeout: float = TIMEOUT):
     """(status, data, error). `error` is an AdminError or None; never None-with-a
     message that carries the token."""
     url = admin_url() + path
     try:
         resp = requests.request(method, url, params=params, json=body,
-                                headers=_headers(), timeout=TIMEOUT,
+                                headers=_headers(), timeout=timeout,
                                 proxies=rig_gateway.proxies())
     except Exception as e:
         # The type only: a connection error can quote the request, and the
@@ -222,7 +226,7 @@ def usage(subject: str, days: int = USAGE_DAYS,
     return _mine(data.get("keys") or [], subject), None
 
 
-def person_usage(subject: str, days: int = USAGE_DAYS):
+def person_usage(subject: str, days: int = USAGE_DAYS, timeout: float = TIMEOUT):
     """(row | None, error) for this subject's own window — the same
     `/admin/usage` answer, read per person instead of per key.
 
@@ -233,7 +237,7 @@ def person_usage(subject: str, days: int = USAGE_DAYS):
     error — and the page then simply says so.
     """
     _status, data, err = _request("GET", "/admin/usage",
-                                  params={"subject": subject, "days": days})
+                                  params={"subject": subject, "days": days}, timeout=timeout)
     if err is not None:
         return None, err
     want = str(subject).strip().lower()
@@ -241,6 +245,33 @@ def person_usage(subject: str, days: int = USAGE_DAYS):
         if isinstance(row, dict) and str(row.get("subject") or "").strip().lower() == want:
             return row, None
     return None, None
+
+
+SEND_TIMEOUT = 4        # seconds a message may wait for the answer below
+RETRY_S = 60            # after a failure, how long messages go without asking
+_no_answer_until = 0.0
+
+
+def remaining_today(subject: str) -> int | None:
+    """The tokens this person may still use today, or None when there is no limit or it
+    cannot be known: the gateway then has the last word, as it has in any case.
+
+    The owner key can have terms of its own, which this API does not tell. A session on
+    it is held to the person's figure only where the gateway counts its chats against the
+    person, which its own usage lines show."""
+    global _no_answer_until
+    if not available() or time.monotonic() < _no_answer_until:
+        return None
+    row, err = person_usage(subject, timeout=SEND_TIMEOUT)
+    if err is not None:
+        _no_answer_until = time.monotonic() + RETRY_S
+        return None
+    left = (row or {}).get("remaining_today")
+    if isinstance(left, bool) or not isinstance(left, (int, float)):
+        return None
+    if rig_gateway.using_owner_key() and not window_split(row)["apps"][0]:
+        return None
+    return int(left)
 
 
 def _utc_day(now: float | None = None) -> str:
@@ -302,14 +333,14 @@ def usage_summary(row) -> list[str]:
 # --- what the page shows -----------------------------------------------------
 
 def fmt_when(epoch) -> str:
-    """A timestamp as the table shows it: `never` before the first request."""
+    """A timestamp as the table shows it, as HTML: `never` before the first request."""
     try:
         value = int(epoch or 0)
     except (TypeError, ValueError):
         return "—"
     if value <= 0:
         return "never"
-    return time.strftime("%Y-%m-%d %H:%M", time.gmtime(value)) + " UTC"
+    return times.tagged(value)
 
 
 def fmt_count(value) -> str:
@@ -340,10 +371,23 @@ def status_label(row) -> str:
     return {"active": "active", "revoked": "revoked"}.get(status, status or "—")
 
 
+def _cell(value) -> str:
+    """What somebody typed, or the gateway says, in a table that is drawn as HTML."""
+    return html.escape(str(value or "—"))
+
+
+def fmt_day(day) -> str:
+    """A day of the gateway's count, which is one of UTC, by when it begins and ends for the user."""
+    begins = times.read(f"{day}T00:00:00+00:00")
+    if not begins:
+        return _cell(day)
+    return f"{times.tagged(begins)} to {times.tagged(begins + timedelta(days=1))}"
+
+
 def keys_table(rows) -> tuple[list[str], list[list[str]]]:
     """(header, rows) for the key list."""
     header = ["Key id", "Label", "Created", "Last used", "Status", "Rate", "Budget"]
-    body = [[str(r.get("key_id") or "—"), str(r.get("label") or "—"), fmt_when(r.get("created")),
+    body = [[_cell(r.get("key_id")), _cell(r.get("label")), fmt_when(r.get("created")),
              fmt_when(r.get("last_used")), status_label(r), fmt_rate(r), fmt_budget(r)]
             for r in rows]
     return header, body
@@ -361,12 +405,12 @@ def usage_table(entries, now: float | None = None) -> tuple[list[str], list[list
     """(header, rows) for the last USAGE_DAYS days: one row per day a key was
     used, then its total, and what is left of today's budget on today's row."""
     today = time.strftime("%Y-%m-%d", time.gmtime(now if now else time.time()))
-    header = ["Key id", "Label", "Day (UTC)", "Requests", "Tokens in", "Tokens out",
+    header = ["Key id", "Label", "Day", "Requests", "Tokens in", "Tokens out",
               "Budget left today"]
     body = []
     for e in entries or []:
         budget = e.get("daily_token_budget")
-        key, label = str(e.get("key_id") or "—"), str(e.get("label") or "—")
+        key, label = _cell(e.get("key_id")), _cell(e.get("label"))
         days = [d for d in (e.get("days") or []) if isinstance(d, dict)]
         if not days:
             body.append([key, label, "no requests", "0", "0", "0", ""])
@@ -378,7 +422,7 @@ def usage_table(entries, now: float | None = None) -> tuple[list[str], list[list
             total[0] += req
             total[1] += tin
             total[2] += tout
-            body.append([key, label, str(d.get("day") or "—"), fmt_count(req),
+            body.append([key, label, fmt_day(d.get("day")), fmt_count(req),
                          fmt_count(tin), fmt_count(tout),
                          _left_today(budget, d) if str(d.get("day")) == today else ""])
         body.append([key, label, f"{USAGE_DAYS}-day total", fmt_count(total[0]),

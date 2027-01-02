@@ -49,7 +49,7 @@ CATALOG = {"machines": [{"name": "CA-1", "models": [
 # that engine started with, under `context` (rig-gateway P2).
 RUNNING = {"machines": [{"name": "CA-1", "models": [
     {"id": "CA-1/qwen4", "engine": "llama.cpp", "state": "active",
-     "label": "Qwen4 uncensored", "context": 196608},
+     "label": "Qwen4", "context": 196608},
     {"id": "CA-1/idle", "engine": "llama.cpp", "state": "inactive",
      "label": "not running", "n_ctx": 131072}]}]}
 

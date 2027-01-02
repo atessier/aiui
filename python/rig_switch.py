@@ -17,7 +17,7 @@ Every signed-in user may trigger a switch by picking a main-rig model
 (RIG_SWITCH_TOKEN, env or Secret Manager, is the server-side Bearer token;
 it is never logged or sent to the browser). RIG_SWITCH_OWNERS (env, or a
 Secret Manager secret of the same name) lists the emails allowed to *see*
-the uncensored models; everyone else has them hidden.
+the restricted models; everyone else has them hidden.
 
 Safeguards:
   * one switch at a time in this process — a module lock makes concurrent
@@ -32,9 +32,9 @@ Safeguards:
     RIG_SWITCH_LOG (env or cfg `rig_switch_log`), default
     logs/rig_switch.log in the app folder, and to stdout.
 
-Uncensored models are classified by their id from each backend's
+Restricted models are classified by their id from each backend's
 /v1/models against a configurable pattern list (RIG_SWITCH_UNC_PATTERNS or
-cfg `rig_switch_unc_patterns`; default uncensored, abliterated, heretic, unc)
+cfg `rig_switch_unc_patterns`; default restricted, abliterated, heretic, unc)
 — not by the backend's label or URL.
 
 Several rig-switch instances can be configured (RIG_SWITCHES_JSON env or cfg
@@ -64,12 +64,14 @@ except ImportError:
     secretmanager = None
 
 import dev_local
+import times
 
 DEV_TEST_URL = "http://127.0.0.1:8603"   # the --mock test instance only
 FORBIDDEN_PORTS = {8093, 8098}           # the real service / its Caddy mirror
 JOB_TIMEOUT_SECONDS = 1500               # a cold Strata load can take minutes
 POLL_SECONDS = 2
-DEFAULT_UNC_PATTERNS = ("uncensored", "abliterated", "heretic", "unc")
+# "unc" also matches the ids of engines and files that were named before "restricted" was the word.
+DEFAULT_UNC_PATTERNS = ("restricted", "abliterated", "heretic", "unc")
 DEFAULT_LOG_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                 "logs", "rig_switch.log")
 DEFAULT_INSTANCE_NAME = "main-rig"    # the instance base_url() points at
@@ -172,7 +174,7 @@ def catalog_for(inst, cfg=None, force=False):
     Returns the catalog dict ({"machine", "engines", "models", "hold_until",
     optionally "warnings"}) or None when the dev guard refuses the URL, no
     token is available, or the instance does not answer. Catalog `models`
-    entries carry id, label, engine, unit, gpu, port, is_chat, uncensored
+    entries carry id, label, engine, unit, gpu, port, is_chat, restricted
     and state ("active", "inactive" or "missing").
     """
     inst = inst or {}
@@ -277,12 +279,12 @@ def is_owner(email, cfg=None):
     return bool(owner_list) and (email or "").lower() in [o.lower() for o in owner_list]
 
 
-def uncensored_patterns(cfg=None):
-    """The model-id substrings that mark a model uncensored.
+def restricted_patterns(cfg=None):
+    """The model-id substrings that mark a model restricted.
 
     RIG_SWITCH_UNC_PATTERNS (env, CSV or JSON list) wins, then cfg
     `rig_switch_unc_patterns`, else DEFAULT_UNC_PATTERNS:
-    uncensored, abliterated, heretic, unc.
+    restricted, abliterated, heretic, unc.
     """
     cfg = cfg or {}
     raw = os.environ.get("RIG_SWITCH_UNC_PATTERNS")
@@ -297,18 +299,25 @@ def uncensored_patterns(cfg=None):
     return pats or list(DEFAULT_UNC_PATTERNS)
 
 
-def is_uncensored(model_id, cfg=None):
+def is_restricted(model_id, cfg=None):
     """True when a model id from a backend's /v1/models matches the
-    uncensored pattern list. Substring match, case-insensitive."""
+    restricted pattern list. Substring match, case-insensitive."""
     text = (model_id or "").lower()
-    return any(p in text for p in uncensored_patterns(cfg))
+    return any(p in text for p in restricted_patterns(cfg))
 
 
-def models_uncensored(models, cfg=None):
-    """True when any of a backend's model ids is uncensored — the backend is
+def entry_restricted(entry):
+    """What a catalogue entry says of itself: restricted, unless `restricted` is false.
+    An entry without it is from a rig-switch or gateway that still uses the field's
+    older name, so what it flags cannot be known: it counts as restricted."""
+    return (entry or {}).get("restricted") is not False
+
+
+def models_restricted(models, cfg=None):
+    """True when any of a backend's model ids is restricted — the backend is
     then hidden from everyone not in RIG_SWITCH_OWNERS, whatever its label
-    or url says (a backend can serve uncensored models under a clean label)."""
-    return any(is_uncensored(m, cfg) for m in (models or []))
+    or url says (a backend can serve restricted models under a clean label)."""
+    return any(is_restricted(m, cfg) for m in (models or []))
 
 
 def can_auto_switch(cfg=None):
@@ -375,7 +384,7 @@ def target_for_label(label, url=""):
     text = f"{label or ''} {url or ''}".lower()
     if "strata" in text:
         return "strata"
-    if "unc" in text:
+    if "unc" in text or "restricted" in text:
         return "unc"
     if "qwen" in text or "8090" in text:
         return "qwen"
@@ -408,7 +417,7 @@ def refusal_view(body, raw_text="", frm=None):
     if err == "hold":
         running = body.get("running") or frm or "a model"
         try:
-            until = datetime.fromtimestamp(float(body.get("until"))).strftime("%H:%M")
+            until = times.clock(float(body.get("until"))) or None
         except (TypeError, ValueError):
             until = None
         message = (f"running {running} until {until}" if until

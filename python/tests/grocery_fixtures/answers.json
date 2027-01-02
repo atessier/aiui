@@ -1,0 +1,296 @@
+{
+ "price": {
+  "2% milk": {
+   "superc": {
+    "best": {
+     "product": "Lait Beatrice 2%",
+     "size": "4",
+     "unit": "L",
+     "price": 8.0,
+     "source": "browser",
+     "seen_at": "2026-12-31T10:00:00-05:00",
+     "key": "lait beatrice 2% | - | 4",
+     "kind": "flyer",
+     "age_days": 0,
+     "valid_from": "2026-12-31",
+     "valid_to": "2027-01-06"
+    },
+    "matches": [
+     {
+      "product": "Lait Beatrice 2%",
+      "size": "4",
+      "unit": "L",
+      "price": 8.0,
+      "source": "browser",
+      "seen_at": "2026-12-31T10:00:00-05:00",
+      "key": "lait beatrice 2% | - | 4",
+      "kind": "flyer",
+      "age_days": 0,
+      "valid_from": "2026-12-31",
+      "valid_to": "2027-01-06"
+     }
+    ]
+   },
+   "maxi": {
+    "best": {
+     "product": "Lait Québon 2%",
+     "size": "4",
+     "unit": "L",
+     "price": 7.0,
+     "source": "receipt",
+     "seen_at": "2026-12-22",
+     "key": "lait québon 2% | - | 4",
+     "kind": "regular",
+     "age_days": 9
+    },
+    "matches": [
+     {
+      "product": "Lait Québon 2%",
+      "size": "4",
+      "unit": "L",
+      "price": 7.0,
+      "source": "receipt",
+      "seen_at": "2026-12-22",
+      "key": "lait québon 2% | - | 4",
+      "kind": "regular",
+      "age_days": 9
+     }
+    ]
+   },
+   "voila": {
+    "best": {
+     "product": "Lait 2%",
+     "size": "4",
+     "unit": "L",
+     "price": 9.0,
+     "source": "by_hand",
+     "seen_at": "2026-12-22",
+     "key": "lait 2% | - | 4",
+     "kind": "regular",
+     "age_days": 9
+    },
+    "matches": [
+     {
+      "product": "Lait 2%",
+      "size": "4",
+      "unit": "L",
+      "price": 9.0,
+      "source": "by_hand",
+      "seen_at": "2026-12-22",
+      "key": "lait 2% | - | 4",
+      "kind": "regular",
+      "age_days": 9
+     }
+    ]
+   }
+  },
+  "chicken breast": {
+   "superc": {
+    "best": {
+     "product": "Poitrines de poulet",
+     "unit": "kg",
+     "price": 10.0,
+     "source": "browser",
+     "seen_at": "2026-12-31T10:00:00-05:00",
+     "key": "poitrines de poulet | - | by weight",
+     "kind": "flyer",
+     "age_days": 0,
+     "valid_from": "2026-12-31",
+     "valid_to": "2027-01-06"
+    },
+    "matches": [
+     {
+      "product": "Poitrines de poulet",
+      "unit": "kg",
+      "price": 10.0,
+      "source": "browser",
+      "seen_at": "2026-12-31T10:00:00-05:00",
+      "key": "poitrines de poulet | - | by weight",
+      "kind": "flyer",
+      "age_days": 0,
+      "valid_from": "2026-12-31",
+      "valid_to": "2027-01-06"
+     }
+    ]
+   },
+   "maxi": {
+    "best": {
+     "product": "Poitrine de poulet",
+     "unit": "kg",
+     "price": 24.0,
+     "source": "receipt",
+     "seen_at": "2026-12-22",
+     "key": "poitrine de poulet | - | by weight",
+     "kind": "regular",
+     "age_days": 9
+    },
+    "matches": [
+     {
+      "product": "Poitrine de poulet",
+      "unit": "kg",
+      "price": 24.0,
+      "source": "receipt",
+      "seen_at": "2026-12-22",
+      "key": "poitrine de poulet | - | by weight",
+      "kind": "regular",
+      "age_days": 9
+     }
+    ]
+   },
+   "voila": {
+    "best": {
+     "product": "Poitrines de poulet",
+     "unit": "kg",
+     "price": 15.0,
+     "source": "photo",
+     "seen_at": "2026-12-22",
+     "key": "poitrines de poulet | - | by weight",
+     "kind": "regular",
+     "age_days": 9
+    },
+    "matches": [
+     {
+      "product": "Poitrines de poulet",
+      "unit": "kg",
+      "price": 15.0,
+      "source": "photo",
+      "seen_at": "2026-12-22",
+      "key": "poitrines de poulet | - | by weight",
+      "kind": "regular",
+      "age_days": 9
+     }
+    ]
+   }
+  },
+  "coffee": {
+   "superc": {
+    "best": {
+     "product": "Café moulu",
+     "size": "900",
+     "unit": "g",
+     "price": 20.0,
+     "source": "receipt",
+     "seen_at": "2026-12-22",
+     "key": "café moulu | - | 900",
+     "kind": "regular",
+     "age_days": 9
+    },
+    "matches": [
+     {
+      "product": "Café moulu",
+      "size": "900",
+      "unit": "g",
+      "price": 20.0,
+      "source": "receipt",
+      "seen_at": "2026-12-22",
+      "key": "café moulu | - | 900",
+      "kind": "regular",
+      "age_days": 9
+     }
+    ]
+   },
+   "maxi": {
+    "best": {
+     "product": "Café moulu",
+     "size": "900",
+     "unit": "g",
+     "price": 9.0,
+     "source": "receipt",
+     "seen_at": "2026-12-22",
+     "key": "café moulu | - | 900",
+     "kind": "regular",
+     "age_days": 9
+    },
+    "matches": [
+     {
+      "product": "Café moulu",
+      "size": "900",
+      "unit": "g",
+      "price": 9.0,
+      "source": "receipt",
+      "seen_at": "2026-12-22",
+      "key": "café moulu | - | 900",
+      "kind": "regular",
+      "age_days": 9
+     }
+    ]
+   },
+   "voila": {
+    "best": null,
+    "matches": [],
+    "similar": [
+     {
+      "product": "Café en capsules",
+      "size": "12",
+      "unit": "un",
+      "price": 11.0,
+      "source": "receipt",
+      "seen_at": "2026-12-22",
+      "key": "café en capsules | - | 12",
+      "kind": "regular",
+      "age_days": 9
+     }
+    ]
+   }
+  }
+ },
+ "deals": {
+  "superc": [
+   {
+    "product": "Hauts de cuisses de poulet",
+    "unit": "kg",
+    "price": 4.0,
+    "source": "browser",
+    "seen_at": "2026-12-31T10:00:00-05:00",
+    "key": "hauts de cuisses de poulet | - | by weight",
+    "kind": "flyer",
+    "age_days": 0,
+    "valid_from": "2026-12-31",
+    "valid_to": "2027-01-06",
+    "name_en": "Chicken thighs"
+   },
+   {
+    "product": "Beurre d'arachide",
+    "size": "1",
+    "unit": "kg",
+    "price": 2.0,
+    "source": "browser",
+    "seen_at": "2026-12-31T10:00:00-05:00",
+    "key": "beurre d'arachide | - | 1",
+    "kind": "flyer",
+    "age_days": 0,
+    "valid_from": "2026-12-31",
+    "valid_to": "2027-01-06",
+    "name_en": "Peanut butter"
+   },
+   {
+    "product": "Oignons",
+    "size": "3",
+    "unit": "lb",
+    "source": "browser",
+    "seen_at": "2026-12-31T10:00:00-05:00",
+    "key": "oignons | - | 3",
+    "kind": "flyer",
+    "age_days": 0,
+    "valid_from": "2026-12-31",
+    "valid_to": "2027-01-06"
+   }
+  ],
+  "maxi": [
+   {
+    "product": "Thé noir",
+    "size": "72",
+    "unit": "un",
+    "price": 3.0,
+    "source": "browser",
+    "seen_at": "2026-12-31T10:00:00-05:00",
+    "key": "thé noir | - | 72",
+    "kind": "flyer",
+    "age_days": 0,
+    "valid_from": "2026-12-31",
+    "valid_to": "2027-01-06",
+    "name_en": "Black tea"
+   }
+  ]
+ }
+}

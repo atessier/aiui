@@ -51,6 +51,7 @@ import time
 
 import requests
 
+import times
 import ui_mode
 
 ENV_URL = "AIUI_GATEWAY_URL"
@@ -476,6 +477,35 @@ def chat_openai_kwargs(cfg=None) -> tuple[dict | None, str | None]:
     return kwargs, None
 
 
+# --- counting tokens -----------------------------------------------------------
+
+COUNT_TIMEOUT = 20              # the engine takes under a second; the text has to get there
+NO_ROUTE_S, NO_ANSWER_S = 600, 60       # how long the route is not tried again
+_no_count_until = 0.0
+
+
+def count_tokens(model_id, text, cfg=None) -> int | None:
+    """The tokens this model's engine makes of `text`, by the gateway's POST /v1/tokenize;
+    None when that cannot be had: a gateway without the route, a model that is not
+    running, a limit. The caller then estimates, so nothing is raised or shown."""
+    global _no_count_until
+    if not enabled(cfg) or time.monotonic() < _no_count_until:
+        return None
+    try:
+        r = requests.post(v1_url(cfg) + "/tokenize", json={"model": str(model_id), "content": text},
+                          headers=headers(), proxies=proxies(cfg), timeout=COUNT_TIMEOUT)
+        body = r.json()
+    except requests.RequestException:       # what is not JSON is one of these too
+        _no_count_until = time.monotonic() + NO_ANSWER_S
+        return None
+    body = body if isinstance(body, dict) else {}
+    error = body.get("error") if isinstance(body.get("error"), dict) else {}
+    if r.status_code == 404 and not error.get("code"):      # not "model_not_found"
+        _no_count_until = time.monotonic() + NO_ROUTE_S
+    count = body.get("count")
+    return count if r.status_code == 200 and type(count) is int and count > 0 else None
+
+
 # --- the context window --------------------------------------------------------
 
 # The fields a catalogue entry or the engine's own /v1/models entry may
@@ -736,7 +766,9 @@ def refusal_lines(ref: Refused) -> list[str]:
         lines.append("Currently running: " + ", ".join(ref.running)
                      + " — select one of those, or wait for the hold to lift.")
     if ref.hold_until is not None:
-        lines.append(f"Held until {ref.hold_until}.")
+        held = _seconds_until(ref.hold_until)       # a number long gone by is no time
+        until = times.shown(time.time() + held) if held is not None and held > -86400 else ref.hold_until
+        lines.append(f"Held until {until}.")
     return lines
 
 

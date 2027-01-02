@@ -1,0 +1,12 @@
+{"shopping": [
+  {"title": "Sapphire Pulse RX 7600 XT 16GB", "source": "Canada Computers", "link": "https://www.google.com/search?ibp=oshop&q=rx+7600+xt&prds=catalogid:1&gl=ca", "price": "$649.99", "imageUrl": "https://encrypted-tbn0.gstatic.com/shopping?q=1", "productId": "1", "position": 1},
+  {"title": "XFX Speedster RX 7800 XT 16GB", "source": "Newegg.ca", "link": "https://www.google.com/search?ibp=oshop&q=rx+7600+xt&prds=catalogid:2&gl=ca", "price": "CA$649.99", "delivery": "Free delivery", "position": 2},
+  {"title": "Carte graphique ASRock Challenger RX 7600 XT 16 Go", "source": "Best Buy Canada", "link": "https://www.bestbuy.ca/fr-ca/produit/3", "price": "649,99 $", "rating": 4.6, "ratingCount": 31, "position": 3},
+  {"title": "Gigabyte RX 9060 XT 16GB Gaming", "source": "eBay", "link": "https://www.google.com/search?ibp=oshop&q=rx+7600+xt&prds=catalogid:4&gl=ca", "price": "US$499", "position": 4},
+  {"title": "PowerColor Hellhound RX 7900 GRE 16GB", "source": "eBay - a_seller", "link": "https://www.ebay.ca/itm/123456789012", "price": "$1,129.98", "position": 5}],
+ "others": [
+  {"title": "RX 7600 XT 16GB one", "source": "eBay", "link": "https://www.google.com/search?prds=6", "price": 649.99},
+  {"title": "RX 7600 XT 16GB two", "source": "eBay", "link": "https://www.google.com/search?prds=7", "price": "$649.99 used"},
+  {"title": "RX 7600 XT 16GB three", "source": "eBay", "link": "https://www.google.com/search?prds=8", "price": "649,99 $ CA"},
+  {"title": "RX 7600 XT 16GB four", "source": "eBay", "link": "https://www.google.com/search?prds=9", "price": "$54.17/mo"},
+  {"title": "RX 7600 XT 16GB five", "source": "eBay", "link": "https://www.google.com/search?prds=10", "price": "€649.99"}]}

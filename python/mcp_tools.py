@@ -7,7 +7,7 @@ nothing else reaches the model or runs.
 
   AIUI_MCP_URL    base URL of the proxy          (unset: none of its tools)
   AIUI_MCP_TOOLS  "server:tool,server:tool,…"    (default: safe-web web search,
-                  Serper web and shopping search, universal_fetch listings, sd-image images)
+                  Serper web and shopping search, universal_fetch listings, grocery prices, sd-image images)
 
 `aiui:shopping_search` and `aiui:web_search_serper` are on that list like the
 others, but they are run here and not by the proxy (shopping.py, web_search.py),
@@ -18,7 +18,8 @@ The model sees each allowed tool as ``<server>__<tool>``. A tool a server
 offers but the list lacks is never sent; a call to any name that is not on the
 list is refused with a tool error instead of running. Some names are refused
 whatever the list says — ``web_url_read``, ``fetch_content``, ``fetch_details``
-and everything on ``ddg-search``: they are dropped from the list even when it
+and everything on ``ddg-search``, and of ``grocery`` all but its four reading
+tools (``add_prices`` above all): they are dropped from the list even when it
 names them. Since Dec 21 the proxy serves neither ``searxng`` nor ``ddg-search``
 any more (search is the ``safe-web`` server's one ``web_search`` tool, and the
 page readers here are Chat's own), but the deny stays: an old env list or a
@@ -74,7 +75,11 @@ DEFAULT_TOOLS = ("safe-web:web_search,"
                  "aiui:shopping_search,"
                  "universal_fetch:fetch_search,"
                  "sd-image-async:generate_image,"
-                 "sd-image-hq:generate_image")
+                 "sd-image-hq:generate_image,"
+                 "grocery:deals,"
+                 "grocery:price,"
+                 "grocery:history,"
+                 "grocery:status")
 
 SEPARATOR = "__"          # safe-web__web_search
 MCP_PATH = "/servers/{server}/mcp"
@@ -85,6 +90,10 @@ MCP_PATH = "/servers/{server}/mcp"
 # Dec 21; the deny keeps an old list (or a returning server) from running them.
 DENY_SERVERS = ("ddg-search",)
 DENY_TOOLS = ("web_url_read", "fetch_content", "fetch_details")
+# A chat reads the grocery dataset and never writes to it: prices are saved on the Agents page alone, once their
+# owner has confirmed them (agents/grocery_page.py). Of this server nothing else is offered or run, whatever it adds.
+ONLY_TOOLS = {"grocery": ("deals", "price", "history", "status")}
+WRITING_TOOLS = ("add_prices",)         # on no server, under whatever name the proxy has it
 
 CALL_TIMEOUT = 30.0                     # seconds per tool call
 # …except the ones that are slow by design: "server:tool", else the tool's name.
@@ -117,6 +126,10 @@ STEP_LABELS = {
     "search": ("search", "Searched: ", "query"),
     "fetch_search": ("listings", "Listings: ", "site"),
     "generate_image": ("image", "Image: ", "prompt"),
+    "price": ("tool", "Grocery price: ", "query"),
+    "history": ("tool", "Grocery price history: ", "query"),
+    "deals": ("tool", "Grocery deals: ", "store"),
+    "status": ("tool", "Grocery data: ", None),
 }
 _FALLBACK_LABEL = ("tool", "Called: ", None)
 
@@ -155,9 +168,10 @@ def parse_allowlist(spec: str | None = None) -> list[tuple[str, str]]:
 
 def is_denied(server: str | None, tool: str | None) -> bool:
     """True for a name Chat refuses no matter what the list says."""
-    if (tool or "").strip().lower() in DENY_TOOLS:
+    server, tool = (server or "").strip().lower(), (tool or "").strip().lower()
+    if tool in DENY_TOOLS or tool in WRITING_TOOLS:
         return True
-    return (server or "").strip().lower() in DENY_SERVERS
+    return server in DENY_SERVERS or tool not in ONLY_TOOLS.get(server, (tool,))
 
 
 def tool_name(server: str, tool: str) -> str:
@@ -494,7 +508,8 @@ class Toolset:
         a Serper search that could not be counted is not made."""
         self.url = base_url() if url is None else (url or "").rstrip("/")
         self.spec = (parse_allowlist() if spec is None
-                     else (parse_allowlist(spec) if isinstance(spec, str) else list(spec)))
+                     else (parse_allowlist(spec) if isinstance(spec, str)
+                           else [(s, t) for s, t in spec if not is_denied(s, t)]))
         self.call_timeout = call_timeout
         self._serper_key = serper_key or (lambda: ("", "no key"))
         self._count = count or (lambda: True)

@@ -52,6 +52,10 @@ class Failed(Exception):
     """The search did not work; the message is a word or two, for the step and the log."""
 
 
+class NoCredits(Failed):
+    """The same, as the account may make no more searches: it is out of credits, or was refused."""
+
+
 def price_of(text, country: str = COUNTRY) -> tuple[float | str | None, str]:
     """(price, currency) of a price as a shop writes it: "$1,299.00", "1 299,00 $",
     "US$20". What is more than one amount ("$20/mo", "$5 to $9") stays as it is
@@ -100,7 +104,7 @@ def answer(send, key: str, body: dict) -> dict:
     except requests.RequestException:
         raise Failed("connection failed") from None
     if reply.status_code != 200:
-        raise Failed(str(reply.status_code))
+        raise (NoCredits if _no_credits(reply) else Failed)(str(reply.status_code))
     try:
         said = reply.json()
     except ValueError:
@@ -110,9 +114,21 @@ def answer(send, key: str, body: dict) -> dict:
     return said
 
 
-def search(key: str, query: str, country: str = "") -> list[dict]:
+def _no_credits(reply) -> bool:
+    """402 or 403, or another refusal that names the credits: what it says is looked at here, and not kept."""
+    if reply.status_code in (402, 403):
+        return True
+    try:
+        said = reply.json()
+    except ValueError:
+        return False
+    return 400 <= reply.status_code < 500 and isinstance(said, dict) and "credit" in str(said.get("message") or said.get("error")).lower()
+
+
+def search(key: str, query: str, country: str = "", most: int | None = MAX_RESULTS) -> list[dict]:
     """The offers, [{title, price, currency, seller, link}] and the rating and delivery
-    of those that have them. Raises Failed.
+    of those that have them. `most` of them; None for all that the service gives when it is not
+    told how many. Raises Failed.
 
     An item of the service has title, source, link, price, delivery, rating, ratingCount,
     imageUrl, productId and position (seen live, 2026-12-26). It has no currency: that
@@ -123,7 +139,7 @@ def search(key: str, query: str, country: str = "") -> list[dict]:
     country = str(country or "").strip().lower()
     if not re.fullmatch(r"[a-z]{2}", country):
         country = COUNTRY
-    listed = answer(_post, key, {"q": query, "gl": country, "num": MAX_RESULTS}).get("shopping")
+    listed = answer(_post, key, {"q": query, "gl": country, **({"num": most} if most else {})}).get("shopping")
     offers = []
     for item in listed if isinstance(listed, list) else []:
         if not isinstance(item, dict) or not item.get("title"):
@@ -135,7 +151,7 @@ def search(key: str, query: str, country: str = "") -> list[dict]:
                        "link": link if link.startswith(("https://", "http://")) else "",
                        **{k: item[k] for k in ("rating", "delivery")
                           if isinstance(item.get(k), (str, int, float)) and item[k]}})
-    return offers[:MAX_RESULTS]
+    return offers[:most]
 
 
 def as_text(offers: list[dict]) -> str:

@@ -1,0 +1,46 @@
+# The deal finder runner. install.sh puts a copy in /etc/aiui-agents/config.toml: edit that one.
+# Nothing in here is a secret: keys are named by the path of a file that only you can read.
+
+project = "your-project"                                    # Google Cloud: Firestore and the secret
+service_account_file = "~/.config/aiui-agents/service-account.json"     # chmod 400
+agent_secret = "aiui-agent-key"
+
+# With a host name that the proxy accepts (its --allowed-host), or it refuses every search.
+mcp_url = "http://127.0.0.1:8001"
+gateway_url = "http://127.0.0.1:8110"
+gateway_key_file = "~/.config/aiui-agents/gateway-key"      # chmod 400; the key "aiui-agents"
+
+# In order: the first that is already running and not restricted is used. None is ever started.
+# None running, or an empty list: search and matching go by the words of the brief.
+models = []                                                 # e.g. ["CA-1/strata", "CA-1/qwen"]
+
+# "Shopping search" in a brief is Google Shopping, whatever the seller, Amazon too: paid searches of
+# serper.dev, max_paid_searches for each run, for which it needs the key. No page of Amazon is ever opened.
+serper_key_file = ""        # chmod 400, e.g. "~/.config/aiui-agents/serper-key"; without it both fail: no key
+excluded_sellers = []       # never shown, for any agent, e.g. ["Wish", "Temu"]; a brief can add "not from <seller>"
+# And these sites, whose pages are searched with the proxy's fetch_search tool. eBay and Amazon are not for
+# here, and are ignored: their offers come with the paid searches.
+# Neither is Facebook Marketplace, which is a source of its own in a brief.
+shopping_sites = ["canadacomputers"]
+
+# A price in US dollars is converted with the Bank of Canada's rate, read once a day. This one is used when that cannot be
+# read and the last is more than 7 days old.
+usd_to_cad = 1.37           # set on 2026-12-30
+
+every_hours = 4             # between two runs of an agent that has no schedule of its own yet
+# For each run of an agent; a search that is in the cache does not count. Free: Kijiji, Facebook Marketplace, the
+# shopping_sites and the web. Paid, at serper.dev: Shopping search.
+max_free_searches = 20
+max_paid_searches = 2       # with 2, a broad one and one for an item of the plan; a config that still says max_searches has that number here
+max_model_calls = 12        # the same: one for the plan of a new brief, one for each 10 new listings
+max_minutes = 12            # for one start of the runner, and no longer; agents left over go first next time
+# "Run now" on an agent's card. The page has these from Firestore, where the runner puts them at each start.
+run_now_per_day = 0         # for each agent, in any 24 hours; 0: no limit
+run_now_gap_minutes = 5     # from its last run, or from the last time it was asked for, to the next "Run now"
+# A result that its owner hid comes back when its price is this many percent below the one it was hidden at. 100: never.
+hide_reshow_drop_percent = 10
+search_timeout_s = 75
+model_timeout_s = 120
+model_max_tokens = 6000     # of one answer, a model's thinking included
+
+cache_dir = "~/.cache/aiui-agents"      # searches of the last hour, encrypted; and the lock

@@ -1,0 +1,8 @@
+{"method": "browser", "parsed_from": "html", "url": "https://www.facebook.com/marketplace/montreal/search/?query=RTX%203090", "count": 3,
+ "ads": [
+  {"title": "I7 3090 64gb ram Tour Exemple", "price": "CA$1,900", "gb": 64, "id": "1234567890123", "location": "Listed in Montréal, QC",
+   "url": "https://www.facebook.com/marketplace/item/1234567890123/?ref=search"},
+  {"title": "RTX 3090 24GB Model A", "price": "CA$660 · In stock", "gb": 24, "id": "1234567890124", "location": "Listed 3 days ago in Laval, QC",
+   "url": "https://www.facebook.com/marketplace/item/1234567890124/?ref=search"},
+  {"title": "RTX 3090 24GB Model B", "price": "630 $", "gb": 24, "id": "1234567890125", "location": "Publié il y a 2 jours à Longueuil, QC",
+   "url": "https://www.facebook.com/marketplace/item/1234567890125/?ref=search"}]}

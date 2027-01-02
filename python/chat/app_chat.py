@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 from urllib.parse import urlparse
@@ -9,6 +10,7 @@ import streamlit as st
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import access
 import attachments
+import budget
 import chat_list
 import chat_nav
 import dev_local
@@ -24,6 +26,7 @@ import session_cache
 import session_store
 import shopping
 import theme
+import token_table
 import tool_loop
 import turn_view
 import ui_mode
@@ -44,6 +47,7 @@ SID_KEY = f"{APP_ID}_session_id"
 NAME_KEY = f"{APP_ID}_name"
 RENAME_INPUT_KEY = f"{APP_ID}_rename_input"    # widget key of the name box
 RENAME_EDIT_KEY = f"{APP_ID}_rename_open"      # is the name box open?
+NOT_SENT_KEY = f"{APP_ID}_not_sent"            # {why, text, files} of a message that was refused
 
 # Images from older turns are re-sent so follow-up questions still see them, but
 # each one costs ~1-2k tokens of context and VRAM, so only the most recent few.
@@ -213,18 +217,18 @@ def _catalog_pairs(insts, cfg):
 def _catalog_chat_models(cat, engine, cfg, is_owner):
     """The catalog's chat models of one engine, filtered for this user.
 
-    Non-chat entries (image servers) never appear. Uncensored models — by the
-    catalog flag or by id pattern — are hidden from non-owners; `allowed_models`
-    (config) filters by model id. A model whose unit is not installed keeps
-    state "missing": it stays listed (so the catalogue is visible) but is never
-    switched to.
+    Non-chat entries (image servers) never appear. Restricted models — by the
+    catalog flag (an entry without one counts as flagged) or by id pattern —
+    are hidden from non-owners; `allowed_models` (config) filters by model id.
+    A model whose unit is not installed keeps state "missing": it stays listed
+    (so the catalogue is visible) but is never switched to.
     """
     models = [m for m in cat.get("models") or []
               if m.get("engine") == engine and m.get("is_chat", True)]
     if not is_owner:
         models = [m for m in models
-                  if not m.get("uncensored")
-                  and not rig_switch.is_uncensored(str(m.get("id") or ""), cfg)]
+                  if not rig_switch.entry_restricted(m)
+                  and not rig_switch.is_restricted(str(m.get("id") or ""), cfg)]
     allowed = cfg.get("allowed_models") or []
     if allowed:
         models = [m for m in models
@@ -413,12 +417,12 @@ def _direct_sidebar(cfg, user_email, alert):
         st.stop()
 
     # Backends whose model ids (from /v1/models) match a configurable
-    # uncensored pattern are visible to RIG_SWITCH_OWNERS only — a
-    # clean label/url serving an uncensored model is hidden too.
+    # restricted pattern are visible to RIG_SWITCH_OWNERS only — a
+    # clean label/url serving a restricted model is hidden too.
     is_owner = rig_switch.is_owner(user_email, cfg)
     if not is_owner:
         rows = [r for r in rows
-                if not rig_switch.models_uncensored(r.get("models"), cfg)]
+                if not rig_switch.models_restricted(r.get("models"), cfg)]
         if not rows:
             alert.error("No model servers are configured.")
             st.stop()
@@ -528,7 +532,7 @@ def _direct_sidebar(cfg, user_email, alert):
         if allowed:
             names = [m for m in names if m in allowed]
         if not is_owner:
-            names = [m for m in names if not rig_switch.is_uncensored(m, cfg)]
+            names = [m for m in names if not rig_switch.is_restricted(m, cfg)]
         if not names:
             alert.error("None of the permitted models are installed on this server.")
             st.stop()
@@ -620,7 +624,8 @@ with _model_fold:
         # The conversation estimate is coarse on purpose: ~4 characters a
         # token, enough to say "you are outgrowing this window", not enough
         # to bill anyone.
-        _conv_tokens = sum(len(str(m.get("content") or "")) // 4
+        _conv_tokens = sum((len(str(m.get("content") or ""))
+                            + sum(len(budget.sent_text(r)) for r in m.get("attachments") or [])) // 4
                            for m in st.session_state.get(MSG_KEY, [])
                            if isinstance(m, dict))
         with _load_slot:
@@ -832,7 +837,108 @@ if _compact:
                f"next message sends that summary plus the last four turns. "
                f"The originals stay stored, collapsed above.")
 
+
+def system_text(with_files):
+    """The system message of a request."""
+    return tool_loop.system_prompt(
+        SYSTEM_PROMPT, web_on, context=_max_ctx,
+        shops=web_on and shopping.NAME in session_toolset().names()) + (
+        DOCUMENT_PROMPT if with_files else "")
+
+
+def to_send():
+    """The stored turns that go to the model. With a compaction stored, that is
+    [summary] + the turns from the cut on (the last four at compact time, plus
+    anything appended since); the summarized originals stay stored and collapsed,
+    and never ride along raw again."""
+    turns = st.session_state[MSG_KEY]
+    if not _compact:
+        return turns
+    return [{"role": "user", "content": "earlier messages (compacted):\n" + _compact["summary"]},
+            *turns[_compact["cut"]:]]
+
+
+def tools_text():
+    return json.dumps(session_toolset().schemas()) if GATEWAY and web_on else ""
+
+
+def token_rates():
+    return budget.Rates(token_table.ratios(_cfg, selected_model))
+
+
+def learn_rate(system, turns, counted):
+    """Tell the shared table what the engine counted for a request of these texts."""
+    token_table.learn(_cfg, selected_model, budget.sample(
+        [(None, system), (None, tools_text()), *budget.text_parts(turns)], counted))
+
+
+def count_files(records):
+    """{id(record): budget.Rates} of the files that the model's engine counted."""
+    if not GATEWAY or pick.starting:
+        return {}
+    exact, rates = {}, token_rates()
+    for r in records:
+        if r.get("text"):
+            count = rig_gateway.count_tokens(selected_model, r["text"], _cfg)
+            if count is None:
+                break                   # nor will it count the others
+            exact[id(r)] = rates.counted(r["text"], count, r.get("ext") or "")
+    return exact
+
+
+def tokens_without_files(prompt, records, history):
+    """What a request holds besides the new files' text."""
+    images = MAX_IMAGES_IN_CONTEXT if can_see else 0
+    rates = token_rates()
+    fixed = rates.tokens(system_text(True)) + rates.tokens(tools_text(), "json")
+    new = {"content": prompt, "attachments": [r for r in records if not r.get("text")]}
+    return (budget.of_history(history, fixed, images, counted=not _compact, rates=rates)
+            + budget.of_messages([new], images, rates))
+
+
+def why_not_send(prompt, records):
+    """Settle how much of each new file goes with this message (budget.fit). Returns a
+    sentence when the message must not be sent at all, else None."""
+    history = to_send()
+    taken = tokens_without_files(prompt, records, history)
+    left = gateway_admin.remaining_today(USER_EMAIL) if GATEWAY else None
+    # A token is at least a byte: what fits even so need not be counted.
+    window = _max_ctx or budget.UNKNOWN_WINDOW
+    most = taken + sum(budget.size(r.get("text")) + budget.FILE_TOKENS for r in records)
+    exact = count_files(records) if most > min(window - budget.reserved(window),
+                                               window if left is None else left) else {}
+    why, needed = budget.fit(records, taken, _max_ctx, starting=bool(GATEWAY and pick.starting),
+                             rates=token_rates(), exact=exact)
+    return why or budget.overflow(history, needed, _max_ctx) or budget.over_quota(needed, left)
+
+
+def has_images(messages):
+    return any(part["type"] != "text" for m in messages[1:] for part in m["content"])
+
+
+def not_sent(why, prompt, records):
+    """End this run, and say why on the next one. If the message is in the chat already,
+    it is taken out: it would be refused again with every later one."""
+    turns = st.session_state[MSG_KEY]
+    if len(turns) > _turns_before:
+        del turns[_turns_before:]
+    st.session_state[NOT_SENT_KEY] = {"why": why, "text": prompt,
+                                      "files": [r["name"] for r in records]}
+    st.rerun()
+
+
 # --- CHAT LOGIC ---
+_turns_before = len(st.session_state[MSG_KEY])
+# A message that was not sent is not in the chat: why, and the text to send again.
+_not_sent = st.session_state.pop(NOT_SENT_KEY, None)
+if _not_sent:
+    st.error(_not_sent["why"])
+    if _not_sent["files"]:
+        st.caption("Attach again to resend: " + ", ".join(f"`{n}`" for n in _not_sent["files"]))
+    if _not_sent["text"]:
+        with st.expander("Your message, to copy"):
+            st.code(_not_sent["text"], language=None, wrap_lines=True, height=200)
+
 # The upload itself is the signal: in user mode it appears only for a model
 # that can see, and a model that cannot offers no files at all.
 _chat_files = ({"accept_file": "multiple", "file_type": attachments.ACCEPTED_EXTS}
@@ -844,14 +950,20 @@ if user_input := _input.chat_input("How can I help you today?", **_chat_files):
     _text = getattr(user_input, "text", user_input)
     _files = getattr(user_input, "files", None) or []
     prompt = (_text or "").strip() if isinstance(_text, str) else ""
-    records, store_err = attachments.prepare(_files, _cfg, USER_EMAIL, session_id())
+    records = attachments.read(_files)
+    _why = why_not_send(prompt, records)
+    if _why:
+        not_sent(_why, prompt, records)
+    store_err = attachments.store(_cfg, USER_EMAIL, session_id(), records) if records else None
 
     # 1. Display user message
     _n = len(st.session_state[MSG_KEY])
     with theme.message("user", _n):
         if prompt:
             chat_nav.text(_n).markdown(prompt)
-        attachments.render(_cfg, records)
+        files_slot = st.empty()         # drawn again if more has to be cut
+        with files_slot.container():
+            attachments.render(_cfg, records)
         chat_nav.foot(_n, prompt)
     if store_err:
         st.warning(store_err)
@@ -860,8 +972,8 @@ if user_input := _input.chat_input("How can I help you today?", **_chat_files):
                    "sent. Pick a model with image support and ask again.")
 
     # 2. Add to session history. Only the typed text and attachment *metadata*
-    #    are stored; document text rides along (it is small and makes a reloaded
-    #    session still answerable), image bytes never do.
+    #    are stored; document text rides along, so that a reloaded session is still
+    #    answerable (session_store puts a long one in the bucket), image bytes never do.
     st.session_state[MSG_KEY].append({
         "role": "user",
         "content": prompt,
@@ -925,29 +1037,18 @@ if user_input := _input.chat_input("How can I help you today?", **_chat_files):
             if client is None:
                 st.error(f"Cannot reach the model server: {client_err}")
                 st.stop()
-            # No reasoning/think flags are sent: the chat template on the rig
-            # rejects extra reasoning knobs, and thinking models reason anyway.
-            # With the tools on the model is also told today's date and that a
-            # tool result beats what it remembers from training.
-            # With a compaction stored, what is sent becomes [summary] + the
-            # turns from the cut on (the last four at compact time, plus
-            # anything appended since); the summarized originals stay stored
-            # and collapsed, and never ride along raw again.
-            _send = st.session_state[MSG_KEY]
-            if _compact:
-                _send = ([{"role": "user",
-                          "content": "earlier messages (compacted):\n"
-                                     + _compact["summary"]}]
-                         + _send[_compact["cut"]:])
-            messages = ([{"role": "system", "content": tool_loop.system_prompt(
-                            SYSTEM_PROMPT, web_on, context=_max_ctx,
-                            shops=web_on and shopping.NAME in session_toolset().names()) + (
-                            DOCUMENT_PROMPT
-                            if any(m.get("attachments") for m in st.session_state[MSG_KEY])
-                            else "")}]
+            def request():
+                """What is sent now: made again when a file had to be cut further."""
+                # No reasoning/think flags are sent: the chat template on the rig
+                # rejects extra reasoning knobs, and thinking models reason anyway.
+                # With the tools on the model is also told today's date and that a
+                # tool result beats what it remembers from training.
+                return ([{"role": "system", "content": system_text(
+                            any(m.get("attachments") for m in st.session_state[MSG_KEY]))}]
                         + attachments.openai_messages(
-                            _cfg, _send,
+                            _cfg, to_send(),
                             send_images=can_see, max_images=MAX_IMAGES_IN_CONTEXT))
+
             answered_by = ""
             # The catalogue name of the model that answered — set in the gateway
             # branch below; empty outside it, so the turn simply carries none.
@@ -975,24 +1076,68 @@ if user_input := _input.chat_input("How can I help you today?", **_chat_files):
                 else:
                     busy_slot.empty()
 
-            if GATEWAY:
-                # The tool loop: ask, run any tool call the model asks for
-                # (assembled from the streamed deltas), ask again — at most 8
-                # rounds, then one last request that keeps the tool list but
-                # asks for tool_choice "none", so the model must answer. Rounds
-                # that only read pages have a limit of their own (ReadBudget). The
-                # tools are the session's allowlisted MCP ones plus fetch_url.
-                # The gateway names the machine that answered in
-                # X-Rig-Machine; the loop picks it up from every round.
-                reasoning, full_response, steps, done = turn_view.render_events(
-                    tool_loop.run_answer(client, selected_model, messages,
-                                         temperature=TEMPERATURE,
-                                         tools_enabled=web_on,
-                                         toolset=session_toolset(),
-                                         context=_max_ctx),
-                    thinking_placeholder, response_placeholder,
+            def ask(messages):
+                """(reasoning, answer, steps, done): one turn, drawn as it comes."""
+                if GATEWAY:
+                    # The tool loop: ask, run any tool call the model asks for
+                    # (assembled from the streamed deltas), ask again — at most 8
+                    # rounds, then one last request that keeps the tool list but
+                    # asks for tool_choice "none", so the model must answer. Rounds
+                    # that only read pages have a limit of their own (ReadBudget). The
+                    # tools are the session's allowlisted MCP ones plus fetch_url.
+                    # The gateway names the machine that answered in
+                    # X-Rig-Machine; the loop picks it up from every round.
+                    return turn_view.render_events(
+                        tool_loop.run_answer(client, selected_model, messages,
+                                             temperature=TEMPERATURE,
+                                             tools_enabled=web_on,
+                                             toolset=session_toolset(),
+                                             context=_max_ctx),
+                        thinking_placeholder, response_placeholder,
+                        on_first_reasoning=_first_reasoning,
+                        on_first_content=_first_content, on_busy=_busy)
+                stream = client.chat.completions.create(
+                    model=selected_model, messages=messages,
+                    stream=True, temperature=TEMPERATURE,
+                    # The usage tail: what the engine counted for this
+                    # request — the context meter's "used".
+                    stream_options={"include_usage": True})
+                # Thinking models stream their reasoning in `reasoning_content`;
+                # plain models never set it, and the box stays empty for them.
+                thought, answer, tail = turn_view.render_stream(
+                    stream, thinking_placeholder, response_placeholder,
                     on_first_reasoning=_first_reasoning,
-                    on_first_content=_first_content, on_busy=_busy)
+                    on_first_content=_first_content)
+                return thought, answer, [], {"usage": tail}
+
+            messages = request()
+            try:
+                reasoning, full_response, steps, done = ask(messages)
+            except Exception as e:
+                # Longer than the engine's context after all: cut by what it says it was
+                # over, and send once more. Not after a tool ran: it would run again.
+                refused = budget.too_long(getattr(e, "body", None))
+                if refused is None or getattr(e, "tools_ran", 0):
+                    raise
+                if refused.counted and not has_images(messages):
+                    learn_rate(messages[0]["content"], to_send(), refused.counted)
+                if not budget.refit(records, tokens_without_files(prompt, records, to_send()[:-1]),
+                                    refused, _max_ctx, token_rates()):
+                    not_sent(budget.still_too_long(refused, _max_ctx), prompt, records)
+                st.session_state[MSG_KEY][-1]["attachments"] = attachments.persistable(records)
+                with files_slot.container():
+                    attachments.render(_cfg, records)
+                messages = request()
+                try:
+                    reasoning, full_response, steps, done = ask(messages)
+                except Exception as again:
+                    refused = budget.too_long(getattr(again, "body", None))
+                    if refused is None or getattr(again, "tools_ran", 0):
+                        raise
+                    not_sent(budget.still_too_long(refused, _max_ctx), prompt, records)
+
+            usage = done.get("usage") or None
+            if GATEWAY:
                 answered_by = done.get("machine", "")
                 # The model that answered, by its catalogue name — stored with
                 # the turn so a reloaded session shows it, not today's pick.
@@ -1002,20 +1147,6 @@ if user_input := _input.chat_input("How can I help you today?", **_chat_files):
                 # final round's tokens per second and the wait to the first
                 # word. The whole answer's time rides in the tooltip.
                 speed = done.get("speed") or None
-                usage = done.get("usage") or None
-            else:
-                stream = client.chat.completions.create(
-                    model=selected_model, messages=messages,
-                    stream=True, temperature=TEMPERATURE,
-                    # The usage tail: what the engine counted for this
-                    # request — the context meter's "used".
-                    stream_options={"include_usage": True})
-                # Thinking models stream their reasoning in `reasoning_content`;
-                # plain models never set it, and the box stays empty for them.
-                reasoning, full_response, usage = turn_view.render_stream(
-                    stream, thinking_placeholder, response_placeholder,
-                    on_first_reasoning=_first_reasoning,
-                    on_first_content=_first_content)
 
             response_placeholder.markdown(full_response)
             settle_status(status_slot, status, thinking_placeholder, reasoning)
@@ -1089,6 +1220,11 @@ if user_input := _input.chat_input("How can I help you today?", **_chat_files):
                     )
                 except Exception as e:
                     st.warning(f"Could not save the session: {e}")
+
+            # 6. What the engine counted tells how much text fits next time. A count
+            #    that also covers tool results or images is not of the text alone.
+            if usage and not steps and not has_images(messages):
+                learn_rate(messages[0]["content"], to_send()[:-1], usage.get("prompt_tokens"))
 
         except Exception as e:
             # Otherwise the indicator spins forever above the error message.

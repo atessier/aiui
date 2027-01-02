@@ -67,7 +67,7 @@ def test_a_chat_its_text_its_whole_and_its_files(world):
                           "2026-12-24_Trip/attachments/map.jpg"}
     assert files["2026-12-24_Trip/attachments/map.jpg"] == b"PNG"
     text = files["2026-12-24_Trip/chat.md"].decode()
-    assert text.startswith("# Trip\n\nChat · updated 2026-12-24 10:30 UTC\n\n## You\n\nWhere to?")
+    assert text.startswith("# Trip\n\nChat · updated 2026-12-24 05:30 EST\n\n## You\n\nWhere to?")
     assert "Attached: map.jpg, notes.txt" in text
     assert ("## Assistant\n\n- Tool: searched “cities”\n- Tool: read a page (failed: tool error)"
             "\n\nMontréal 🦊\n\n*Answered by CA-1 · Qwen4*") in text
@@ -86,7 +86,7 @@ def test_the_creation_time_is_given_when_the_store_has_it(world):
         "app": "chat", "id": "x", "updated_at": DAY,
         "created_at": datetime(2026, 12, 1, 8, 5, tzinfo=timezone.utc)},
         {"title": "T", "messages": []})
-    assert "created 2026-12-01 08:05 UTC · updated 2026-12-24 10:30 UTC" in text
+    assert "created 2026-12-01 03:05 EST · updated 2026-12-24 05:30 EST" in text
 
 
 def test_nothing_of_another_user_is_in_it(world):

@@ -240,7 +240,7 @@ def test_every_sidebar_starts_and_ends_the_same(gateway_env, mock, page, admin):
         at.run()
     assert not at.exception, [e.value for e in at.exception]
     assert bool(at.bottom.chat_input) == ("chat" in page)
-    links = ["Home", "Chat", "Account"]
+    links = ["Home", "Chat", "Agents", "Account"]
     end = ["Signed in as dev@example.invalid", "Admin mode", version.LINE]
     drawn = [getattr(b, "value", None) if b.type == "caption" else b.label
              for b in at.sidebar if b.type in ("caption", "toggle", "page_link", "button")]

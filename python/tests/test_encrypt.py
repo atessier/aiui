@@ -7,6 +7,7 @@ Firestore and the bucket are in-memory fakes; the crypto is real.
 import base64
 import io
 import json
+import re
 import subprocess
 import threading
 from http.server import ThreadingHTTPServer
@@ -952,7 +953,7 @@ def test_asking_for_the_current_key_can_be_cancelled(own_page, fs):
 def test_the_section_says_the_state_and_locks(own_page, tab):
     at = own_page.at
     assert "Encryption key" in [s.value for s in at.subheader]
-    assert any("encrypted and unlocked" in m.value and "made on 20" in m.value
+    assert any("encrypted and unlocked" in m.value and re.search(r"Your key was made <span title=.*>\w{3} \d+:\d\d</span>\.", m.value)
                for m in at.markdown)
     assert own_page.key not in held(at)
     click(at, "account_lock")

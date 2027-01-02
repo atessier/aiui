@@ -1,0 +1,113 @@
+{
+ "method": "browser",
+ "parsed_from": "html",
+ "url": "https://www.kijiji.ca/b-buy-sell/city-of-montreal/rtx-4060-ti/k0c10l1700281",
+ "count": 14,
+ "ads": [
+  {
+   "title": "RTX 4060 Ti 16GB comme neuve",
+   "price": 380.0,
+   "gb": 16,
+   "id": "1900000001",
+   "url": "https://www.kijiji.ca/v-components/ville-de-montreal/rtx-4060-ti-16gb-comme-neuve/1900000001"
+  },
+  {
+   "title": "2031 Exemplar Norda Plug-In Hybrid",
+   "price": 50000.0,
+   "gb": null,
+   "id": "1900000002",
+   "url": "https://www.kijiji.ca/v-cars-trucks/ville-de-montreal/2031-exemplar-norda-plug-in-hybrid/1900000002?imageNumber=1"
+  },
+  {
+   "title": "Gaming PC Ryzen 5 RTX 4060 Ti 16GB",
+   "price": 720.0,
+   "gb": 16,
+   "id": "1900000003",
+   "url": "https://www.kijiji.ca/v-components/laval-rive-nord/gaming-pc-ryzen-5-rtx-4060-ti-16gb/1900000003"
+  },
+  {
+   "title": "2021 Exemplar Petite GS| toit ouvrant | volant chauffant",
+   "price": 15000.0,
+   "gb": null,
+   "id": "1900000004",
+   "url": "https://www.kijiji.ca/v-cars-trucks/laval-rive-nord/2021-exemplar-petite-gs-toit-ouvrant-volant-chauffant/1900000004?imageNumber=1"
+  },
+  {
+   "title": "PC gamer i7 RTX 4060 Ti 16 Go complet",
+   "price": 1000.0,
+   "gb": 16,
+   "id": "1900000005",
+   "url": "https://www.kijiji.ca/v-components/ville-de-montreal/pc-gamer-i7-rtx-4060-ti-16-go-complet/1900000005"
+  },
+  {
+   "title": "2022 Exemplar Campo Familia 2.0T 6sp w/ Auto AWD HEATED SEATS P",
+   "price": 25000.0,
+   "gb": null,
+   "id": "1900000006",
+   "url": "https://www.kijiji.ca/v-cars-trucks/ville-de-montreal/2022-exemplar-campo-familia-2-0t-6sp-w-auto-awd-heated-seats-p/1900000006?imageNumber=1"
+  },
+  {
+   "title": "RTX 4060 Ti",
+   "price": 340.0,
+   "gb": null,
+   "id": "1900000007",
+   "url": "https://www.kijiji.ca/v-components/longueuil-rive-sud/rtx-4060-ti/1900000007"
+  },
+  {
+   "title": "2020 Exemplar e5 Longue40 | Ensemble hiver | S Ligne | Roues S",
+   "price": 40000.0,
+   "gb": null,
+   "id": "1900000008",
+   "url": "https://www.kijiji.ca/v-cars-trucks/ville-de-montreal/2020-exemplar-e5-longue40-ensemble-hiver-s-ligne-roues-s/1900000008?imageNumber=1"
+  },
+  {
+   "title": "RTX 4060 Ti 16GB",
+   "price": 350.0,
+   "gb": 16,
+   "id": "1900000009",
+   "url": "https://www.kijiji.ca/v-components/city-of-toronto/rtx-4060-ti-16gb/1900000009"
+  },
+  {
+   "title": "Exemplar Randonneur 5dr LX man bien entretenu un seul proprio invente",
+   "price": 7000.0,
+   "gb": null,
+   "id": "1900000010",
+   "url": "https://www.kijiji.ca/v-cars-trucks/ville-de-montreal/exemplar-randonneur-5dr-lx-man-bien-entretenu-un-seul-proprio-invente/1900000010?imageNumber=1"
+  },
+  {
+   "title": "RTX 4060 Ti 16GB Gigabyte",
+   "price": null,
+   "gb": 16,
+   "id": "1900000011",
+   "url": "https://www.kijiji.ca/v-components/ville-de-montreal/rtx-4060-ti-16gb-gigabyte/1900000011"
+  },
+  {
+   "title": "Recherche RTX 4060 Ti 16GB",
+   "price": 300.0,
+   "gb": 16,
+   "id": "1900000012",
+   "url": "https://www.kijiji.ca/v-components/ville-de-montreal/recherche-rtx-4060-ti-16gb/1900000012"
+  },
+  {
+   "title": "Motherboard + CPU +SSD +RAM + tour + ventilateur",
+   "price": 90.0,
+   "gb": null,
+   "id": "1900000013",
+   "url": "https://www.kijiji.ca/v-system-components/ville-de-montreal/motherboard-cpu-ssd-ram-tour-ventilateur/1900000013"
+  },
+  {
+   "title": "Desktop Computers & computer parts. Motherboards, CPUs, Monitors, Keyboards, Memory (RAM) fans.",
+   "price": 25.0,
+   "gb": null,
+   "id": "1900000014",
+   "url": "https://www.kijiji.ca/v-other-computers/ville-de-montreal/desktop-computers-computer-parts-motherboards-cpus-monitors-keyboards-memory-ram-fans/1900000014"
+  }
+ ],
+ "attempts": [
+  {
+   "tier": "browser",
+   "status": 200,
+   "chars": 800000
+  }
+ ]
+}

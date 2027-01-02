@@ -1,0 +1,94 @@
+{
+ "list": [
+  {
+   "item": "2% milk",
+   "quantity": 2,
+   "size": "4 L"
+  },
+  {
+   "item": "large eggs",
+   "quantity": 2,
+   "size": "12 un"
+  },
+  {
+   "item": "bread",
+   "quantity": 3,
+   "size": "675 g"
+  },
+  {
+   "item": "chicken breast",
+   "quantity": 1,
+   "size": "1.5 kg"
+  },
+  {
+   "item": "peanut butter",
+   "quantity": 1,
+   "size": "1 kg"
+  },
+  {
+   "item": "bananas",
+   "quantity": 1,
+   "size": "a bunch"
+  },
+  {
+   "item": "carrots",
+   "quantity": 1,
+   "size": "2 lb"
+  },
+  {
+   "item": "",
+   "quantity": 1,
+   "size": ""
+  },
+  {
+   "item": "rice",
+   "quantity": 0,
+   "size": "2 kg"
+  }
+ ],
+ "receipt": {
+  "kind": "receipt",
+  "store": "maxi",
+  "date": "2026-12-22",
+  "valid_from": null,
+  "valid_to": null,
+  "items": [
+   {
+    "product": "LAIT QUEBON 2%",
+    "brand": "Québon",
+    "size": "4",
+    "unit": "L",
+    "price": 7.99,
+    "min_qty": 1
+   },
+   {
+    "product": "OEUFS GROS",
+    "brand": null,
+    "size": 12,
+    "unit": "un",
+    "price": 4.29,
+    "min_qty": 1
+   },
+   {
+    "product": "BANANES",
+    "brand": null,
+    "size": null,
+    "unit": "kg",
+    "price": 1.74,
+    "min_qty": 1
+   },
+   {
+    "product": "CAFE",
+    "brand": null,
+    "size": "930",
+    "unit": "g",
+    "price": null,
+    "min_qty": 1
+   },
+   {
+    "product": null,
+    "price": 14.19
+   }
+  ]
+ }
+}

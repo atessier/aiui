@@ -9,10 +9,11 @@ import inspect
 import json
 import threading
 from http.server import ThreadingHTTPServer
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
-from conftest import owned
+from conftest import as_read, owned
 from streamlit.testing.v1 import AppTest
 
 import access
@@ -21,6 +22,7 @@ import rig_gateway
 import rig_switch
 import session_store
 import tab_key
+import times
 import vault
 from test_encrypt import Tab
 from test_session_cache import Backend
@@ -295,15 +297,16 @@ def ours(at):
 
 
 @pytest.mark.parametrize("path", PAGES[:2])
-def test_the_section_shows_who_asks_and_who_was_approved(desk, path):
+def test_the_section_shows_who_asks_and_who_was_approved(desk, path, monkeypatch):
+    monkeypatch.setattr(times, "now", lambda: datetime(2027, 1, 20, tzinfo=timezone.utc))
     at = desk(path=path)
     assert "Users" in [s.value for s in at.sidebar.subheader]
     texts = [t.value for t in at.sidebar.text]
-    for line in ("ann@example.com", "**Ann** · ACME", "“to try it”", "Asked 2026-12-24",
-                 "bob@example.com", f"Approved 2026-12-24 by {OWNER}"):
+    for line in ("ann@example.com", "**Ann** · ACME", "“to try it”", "bob@example.com"):
         assert line in texts
     assert "**Pending requests (1)**" in [m.value for m in at.sidebar.markdown]
-    assert "Was declined on 2026-12-20" in [c.value for c in at.sidebar.caption]
+    whens = [as_read(h.proto.body) for h in at.sidebar.get("html")]
+    assert {"<div>Asked Dec 24, 5:00</div>", f"<div>Approved Dec 24, 7:00 by {OWNER}</div>", "<div>Was declined Dec 20, 5:00</div>"} <= set(whens), whens
     assert ours(at) == ["access_approved_ann@example.com", "access_declined_ann@example.com",
                         "access_revoked_bob@example.com"]
 

@@ -18,11 +18,14 @@ whatever else they click. For that long it is in this browser session's
 never logged, never stored, never sent anywhere but from the admin API that issued
 it. Reload the tab and it is gone, which is why no idle pause may do that.
 """
+import html
+
 import streamlit as st
 
 import gateway_admin
 import idle
 import rig_gateway
+import times
 
 APP_ID = "keys"
 
@@ -77,7 +80,7 @@ def refresh(subject, keys_slot, usage_slot):
             st.error(f"{err}")
             st.caption("No keys are shown — the key service did not answer.")
         elif keys:
-            st.markdown(gateway_admin.md_table(*gateway_admin.keys_table(keys)))
+            st.markdown(gateway_admin.md_table(*gateway_admin.keys_table(keys)), unsafe_allow_html=True)
         else:
             st.caption("No keys yet — make the first one below.")
 
@@ -107,9 +110,9 @@ def refresh(subject, keys_slot, usage_slot):
         if uerr is not None:
             st.error(f"{uerr}")
         elif usage:
-            st.caption("Counted per UTC day from the usage log: every "
-                       "request counts; tokens only from those that succeeded.")
-            st.markdown(gateway_admin.md_table(*gateway_admin.usage_table(usage)))
+            st.caption(f"A day of the count ends at {times.day_ends()}, when the daily limit "
+                       "starts again. Every request counts; tokens only from those that succeeded.")
+            st.markdown(gateway_admin.md_table(*gateway_admin.usage_table(usage)), unsafe_allow_html=True)
         elif not window:
             st.caption("No usage recorded yet.")
 
@@ -144,8 +147,8 @@ def draw_revoke(subject, active):
         for key in active:
             kid = str(key.get("key_id"))
             row, button = st.columns([5, 1])
-            row.markdown(f"Key **{kid}** · {key.get('label') or 'no label'} · created "
-                         f"{gateway_admin.fmt_when(key.get('created'))}")
+            row.markdown(f"Key **{kid}** · {html.escape(str(key.get('label') or 'no label'))} · created "
+                         f"{gateway_admin.fmt_when(key.get('created'))}", unsafe_allow_html=True)
             if button.button("Revoke", key=f"keys_ask_{kid}"):
                 st.session_state[CONFIRM_KEY] = kid
                 st.rerun()

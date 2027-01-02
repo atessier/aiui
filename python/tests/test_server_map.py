@@ -199,7 +199,7 @@ CAT_BIG = {
          "has_rig_switch": False, "reachable": True, "auto_switch": False,
          "hold_until": None, "families": [], "family_vision": {},
          "models": [{"id": "CA-1/strata", "engine": "strata", "label": "Strata",
-                     "state": "active", "uncensored": False, "family": None,
+                     "state": "active", "restricted": False, "family": None,
                      "vision": False}]},
     ],
     "families": [],

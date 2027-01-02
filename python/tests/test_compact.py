@@ -23,7 +23,7 @@ CATALOG = {"machines": [{"name": "CA-1", "display_name": "CA-1", "has_rig_switch
                          "reachable": True, "auto_switch": False, "hold_until": None,
                          "models": [{"id": "CA-1/strata", "engine": "strata",
                                      "label": "Strata", "state": "active",
-                                     "uncensored": False, "family": None, "vision": False}],
+                                     "restricted": False, "family": None, "vision": False}],
                          "families": [], "family_vision": {}}],
            "families": []}
 

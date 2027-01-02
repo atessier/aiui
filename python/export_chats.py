@@ -23,11 +23,11 @@ import re
 import unicodedata
 import zipfile
 import zlib
-from datetime import datetime, timezone
 from typing import NamedTuple
 
 import attachments
 import session_store
+import times
 import vault
 
 MAX_FILE_BYTES = 200_000_000
@@ -86,8 +86,7 @@ def unique(name, taken):
 
 def _when(value):
     """A Firestore timestamp or our own ISO text, as a person reads it."""
-    text = value.isoformat() if isinstance(value, datetime) else str(value or "")
-    return f"{text[:10]} {text[11:16]} UTC" if len(text) >= 16 else ""
+    return times.in_a_file(value)
 
 
 def _one_line(value):
@@ -185,7 +184,7 @@ def build(cfg, client, user, only=None) -> Export:
     if not session_store.is_owner(user):
         raise ValueError("no signed-in address")
     vault.dek_for(user)
-    now = datetime.now(timezone.utc)
+    now = times.now()
     chats = session_store.chat_summaries(client, user)
     if only:
         chats = [c for c in chats if (c["app"], c["id"]) == only]
@@ -198,7 +197,8 @@ def build(cfg, client, user, only=None) -> Export:
     total = files = done = 0
     parts, folders = _Parts(), set()
     for stored in chats:
-        mine = blobs.pop(stored["id"], [])
+        # A long message is an object too: load_session() reads it, chat.json has it.
+        mine = [b for b in blobs.pop(stored["id"], []) if not session_store.is_body(b.name)]
         try:
             content = session_store.load_session(client, stored["app"], user, stored["id"])
             if content is None:
@@ -211,7 +211,7 @@ def build(cfg, client, user, only=None) -> Export:
             continue
         text, whole = chat_files(user, stored, content)
         title = _one_line(content.get("title")) or "Untitled"
-        day = str(stored.get("updated_at") or "")[:10] or "undated"
+        day = times.in_a_file(stored.get("updated_at"))[:10] or "undated"
         folder = unique(f"{day}_{safe_name(title).replace('.', '_')}", folders)
         entries = [(f"{folder}/chat.md", text.encode("utf-8", "replace"), False),
                    (f"{folder}/chat.json", whole.encode(), False)]
@@ -254,7 +254,7 @@ def build(cfg, client, user, only=None) -> Export:
     if left:
         problems.append(f"{left} stored file(s) of chats that no longer exist")
     made = parts.close(_readme(now, user, done, files, problems, parts.names, only))
-    stem = f"ai-ui-chat{'' if only else 's'}-{now:%Y-%m-%d}"
+    stem = f"ai-ui-chat{'' if only else 's'}-{times.in_a_file(now)[:10]}"
     names = [f"{stem}.zip"] if len(made) == 1 else \
         [f"{stem}-part{n}of{len(made)}.zip" for n in range(1, len(made) + 1)]
     return Export([Part(n, d, len(f)) for n, d, f in zip(names, made, parts.names)],
@@ -267,7 +267,7 @@ def _mb(n):
 
 def _readme(now, user, chats, files, problems, parts, only=None):
     lines = ["AI UI: one chat" if only else "AI UI: all my chats", "",
-             f"Exported: {now:%Y-%m-%d %H:%M} UTC", f"Account:  {user}",
+             f"Exported: {times.in_a_file(now)}", f"Account:  {user}",
              f"Chats:    {chats}", f"Files:    {files}", ""]
     if chats:
         lines += ["Each folder is one chat: chat.md to read, chat.json the whole chat as stored,",

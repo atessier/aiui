@@ -5,6 +5,7 @@ deleting them. Firestore and the bucket are in-memory fakes.
 """
 import os
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -14,9 +15,10 @@ PY = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PY))
 
 import attachments          # noqa: E402
-from conftest import form_of, plain      # noqa: E402
+from conftest import as_read, form_of, plain      # noqa: E402
 import session_cache        # noqa: E402
 import session_store        # noqa: E402
+import times        # noqa: E402
 from test_footer import mock_backend     # noqa: E402,F401  (fixture re-export)
 from test_keys_page import DEV_USER, admin, store     # noqa: E402,F401  (fixture re-export)
 from test_session_cache import fs      # noqa: E402,F401  (fixture re-export)
@@ -111,7 +113,7 @@ def test_the_hub_lists_the_page_in_both_modes(account, monkeypatch, admin):
 
 def test_the_sections_are_in_order(admin):  # noqa: F811
     at = ran(AppTest.from_file(ACCOUNT, default_timeout=60))
-    assert [s.value for s in at.subheader] == ["API keys", "Your chats", "Delete all my chats"]
+    assert [s.value for s in at.subheader] == ["Time zone", "API keys", "Your chats", "Delete all my chats"]
     order = [e.value for e in at.main if e.type in ("markdown", "subheader")]
     assert order.index(f"Signed in as **{DEV_USER}**") < order.index("API keys")
 
@@ -121,13 +123,13 @@ def test_the_sidebar_has_no_api_keys_page_and_the_old_address_leads_here(admin, 
     pages, went = [], []
     real = st.navigation
     monkeypatch.setattr(st, "navigation", lambda p, **kw: pages.extend(p) or real(p, **kw))
-    monkeypatch.setattr(st, "switch_page", went.append)
+    monkeypatch.setattr(st, "switch_page", lambda page, query_params=None: went.append((page, query_params)))
     ran(AppTest.from_file(str(PY / "hub.py"), default_timeout=60))
     assert "API keys" not in [p.title for p in pages if p.visibility == "visible"]
     old = next(p for p in pages if p.url_path == "keys")
     assert old.visibility == "hidden"
     old._page()
-    assert went == ["account/app_account.py"]
+    assert went == [("account/app_account.py", {"section": "api-keys"})]
 
 
 class FakeBucket:
@@ -201,12 +203,12 @@ def three(account):
     return account
 
 
-def test_my_chats_are_listed_newest_first(three):
+def test_my_chats_are_listed_newest_first(three, monkeypatch):
+    monkeypatch.setattr(times, "now", lambda: datetime(2026, 12, 24, 12, tzinfo=timezone.utc))
     at = three()
-    rows = [t.value for t in at.text]
-    assert rows == ["Title new", "2026-12-20 10:30 UTC", "6",
-                    "Title mid", "2026-12-10 10:30 UTC", "4",
-                    "Title old", "2026-12-01 10:30 UTC", "2"]
+    assert [t.value for t in at.text] == ["Title new", "6", "Title mid", "4", "Title old", "2"]
+    assert [as_read(m.value) for m in at.markdown if "<span title=\"EST\">Dec" in m.value or "EST\">Sun" in m.value] == [
+        "Sun 5:30", "Dec 10, 5:30", "Dec 1, 5:30"]
     assert "theirs" not in shown(at) and "secret" not in shown(at)
 
 
@@ -242,9 +244,9 @@ def test_a_long_list_is_shown_in_parts_and_none_is_left_out(account):
 def test_open_goes_to_the_chat(three, monkeypatch):
     import streamlit as st
     went = []
-    monkeypatch.setattr(st, "switch_page", went.append)
+    monkeypatch.setattr(st, "switch_page", lambda page, query_params=None: went.append((page, query_params)))
     at = click(three(), "account_open_chat_mid")
-    assert went == ["chat/app_chat.py"]
+    assert went == [("chat/app_chat.py", None)]
     assert at.session_state["chat_session_id"] == "mid"
     assert len(at.session_state["chat_messages"]) == 4
     assert at.session_state["chat_name"] == "Title mid"
@@ -382,7 +384,7 @@ def test_search_bot_chats_have_their_own_section(three):
     seed(three.fs, "search_ui", "theirs2", user=OTHER)
     session_cache.invalidate()
     at = three()                                        # in user mode
-    assert [s.value for s in at.subheader] == ["Your chats", "Search Bot (archived)",
+    assert [s.value for s in at.subheader] == ["Time zone", "Your chats", "Search Bot (archived)",
                                                "Delete all my chats"]
     assert "3 chats. Deleting" in shown(at) and "1 chat of a page that is gone" in shown(at)
     assert [b.key for b in at.button if b.label == "Open"][-1] == "account_open_search_ui_s1"

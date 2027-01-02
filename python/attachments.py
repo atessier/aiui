@@ -13,8 +13,8 @@ Two kinds of attachment, handled differently on purpose:
                therefore only about *replaying* an old session, never about the
                inference path.
   documents  → text, extracted once and appended to the prompt. The text is
-               what the model needs, so the text is what gets persisted; the
-               original file is not kept.
+               what the model needs, so the text is what gets persisted, all of
+               it; the original file is not kept.
 
 Storage (`gcs_bucket` in config.json):
 
@@ -25,9 +25,10 @@ Storage (`gcs_bucket` in config.json):
   still works — images just live in st.session_state and are gone once the
   browser session ends, which is the right default for local development.
 
-Budgets exist because the server silently truncates an over-long prompt from the
-*front*, which would quietly drop the system prompt and the document the user
-just attached. Better to truncate here, visibly, and say so in the text.
+A server may silently truncate an over-long prompt from the *front*, which would
+quietly drop the system prompt and the document the user just attached. So
+budget.py decides before sending how much of a document fits the model's window,
+and both the user and the model are told of any that does not go whole.
 """
 
 import base64
@@ -41,6 +42,7 @@ from typing import NamedTuple
 import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import budget
 import session_store
 import vault
 
@@ -57,10 +59,9 @@ ACCEPTED_EXTS = IMAGE_EXTS + DOC_EXTS
 # telling the model anything more.
 MAX_IMAGE_EDGE = 1568
 
-# ~40k chars ≈ 10k tokens per document, ~80k ≈ 20k across a turn. Both sit
-# comfortably inside the context window the rig serves.
-DOC_CHAR_BUDGET = 40_000
-TURN_CHAR_BUDGET = 80_000
+# A PDF is not read further than this: more than a window of a million tokens takes,
+# and each page costs time.
+PDF_CHARS = 4_000_000
 
 BLOB_KEY = "_attachment_blobs"
 
@@ -73,13 +74,6 @@ def _ext(name):
 
 def _sha(data):
     return hashlib.sha256(data).hexdigest()[:32]
-
-
-def _truncate(text, budget, label):
-    if len(text) <= budget:
-        return text
-    return (text[:budget] +
-            f"\n\n[… {label} truncated: {len(text) - budget:,} more characters not shown]")
 
 
 def _extract_image(data):
@@ -105,10 +99,11 @@ def _extract_image(data):
 
 
 def _extract_pdf(name, data):
+    """(text, error, how many pages at the end were not read)."""
     try:
         from pypdf import PasswordType, PdfReader
     except ImportError:
-        return None, "pypdf not installed — cannot read PDFs"
+        return None, "pypdf not installed — cannot read PDFs", 0
     # Its warnings quote the file they are about, and would go to the server's log.
     logging.getLogger("pypdf").setLevel(logging.CRITICAL + 1)
     try:
@@ -117,21 +112,22 @@ def _extract_pdf(name, data):
         # are restricted.
         if reader.is_encrypted and reader.decrypt("") == PasswordType.NOT_DECRYPTED:
             return None, (f"{name} is password-protected: open it, save a copy without a "
-                          "password, and attach that.")
-        pages = []
+                          "password, and attach that."), 0
+        pages, length, unread = [], 0, 0
         for i, page in enumerate(reader.pages, 1):
             text = (page.extract_text() or "").strip()
             if text:
                 pages.append(f"--- page {i} ---\n{text}")
-            # Stop early rather than walk a 500-page scan we will truncate anyway
-            if sum(len(p) for p in pages) > DOC_CHAR_BUDGET:
+                length += len(text)
+            if length > PDF_CHARS:
+                unread = len(reader.pages) - i
                 break
         if not pages:
             return None, ("no text found — it may be a scanned image. "
-                          "Attach it as an image instead so a vision model can read it.")
-        return "\n\n".join(pages), None
+                          "Attach it as an image instead so a vision model can read it."), 0
+        return "\n\n".join(pages), None, unread
     except Exception as e:
-        return None, f"could not read PDF: {e}"
+        return None, f"could not read PDF: {e}", 0
 
 
 def _extract_docx(data):
@@ -191,7 +187,9 @@ def extract(name, data):
         return record
 
     if ext == "pdf":
-        text, err = _extract_pdf(name, data)
+        text, err, unread = _extract_pdf(name, data)
+        if unread:
+            record["pages_unread"] = unread
     elif ext == "docx":
         text, err = _extract_docx(data)
     else:
@@ -199,7 +197,7 @@ def extract(name, data):
 
     record["error"] = err
     if text:
-        record["text"] = _truncate(text, DOC_CHAR_BUDGET, name)
+        record["text"] = text
     return record
 
 
@@ -438,7 +436,9 @@ def delete_chat(cfg, client, app, user, session_id):
 
 
 def _delete_under(cfg, *prefixes):
-    """Delete every object whose name starts with one of these: (how many, [errors])."""
+    """Delete every object whose name starts with one of these: (how many, [errors]).
+    The long messages kept there (session_store.is_body) go too, and are not counted:
+    they are the chat, not files somebody attached."""
     bucket, err = bucket_for(cfg)
     if bucket is None:
         return 0, [err] if err else []      # "" : no bucket, nothing was stored
@@ -450,7 +450,7 @@ def _delete_under(cfg, *prefixes):
     for blob in blobs:
         try:
             blob.delete()
-            deleted += 1
+            deleted += not session_store.is_body(blob.name)
         except Exception as e:
             errors.append(str(e))
     st.session_state.pop(BLOB_KEY, None)    # this browser session's copies …
@@ -548,7 +548,7 @@ def persistable(records):
     out = []
     for r in records:
         meta = {k: r[k] for k in ("name", "ext", "size", "sha", "kind") if k in r}
-        for key in ("gcs_path", "error", "text"):
+        for key in ("gcs_path", "error", "text", "sent", "cut", "pages_unread"):
             if r.get(key):
                 meta[key] = r[key]
         out.append(meta)
@@ -584,19 +584,13 @@ def unread_note(cfg, records, send_images=True):
 
 
 def document_context(records):
-    """The document half of the prompt: extracted text, wrapped and budgeted."""
-    blocks, used = [], 0
+    """The document half of the prompt: extracted text, wrapped; whole, but for what
+    budget.fit() found no room for."""
+    blocks = []
     for r in records:
-        text = r.get("text")
-        if not text:
-            continue
-        if used + len(text) > TURN_CHAR_BUDGET:
-            text = _truncate(text, max(0, TURN_CHAR_BUDGET - used), r["name"])
-        if not text:
-            blocks.append(f'[attached file "{r["name"]}" omitted — turn context budget reached]')
-            break
-        used += len(text)
-        blocks.append(f'<attached_file name="{r["name"]}">\n{text}\n</attached_file>')
+        if r.get("text"):
+            blocks.append(f'<attached_file name="{r["name"]}">\n{budget.sent_text(r)}'
+                          f'{budget.model_note(r)}\n</attached_file>')
     if not blocks:
         return ""
     return ("The user attached the following file(s). Use them to answer.\n\n"
@@ -654,17 +648,17 @@ def openai_messages(cfg, messages, send_images=True, max_images=4):
         payload.append({"role": m["role"], "content": content})
         per_msg_images.append((payload[-1], blobs))
 
-    budget = max_images
+    left = max_images
     for msg, blobs in reversed(per_msg_images):
         if not blobs:
             continue
-        if budget <= 0:
+        if left <= 0:
             blobs.clear()
-        elif len(blobs) > budget:
-            blobs[:] = blobs[:budget]
-            budget = 0
+        elif len(blobs) > left:
+            blobs[:] = blobs[:left]
+            left = 0
         else:
-            budget -= len(blobs)
+            left -= len(blobs)
         for b in blobs:
             msg["content"].append({
                 "type": "image_url",
@@ -692,8 +686,7 @@ def render(cfg, records, show_images=True):
 
     chips = []
     for r in records:
-        size = r.get("size", 0)
-        human = f"{size / 1e6:.1f} MB" if size >= 1e6 else f"{max(1, size // 1024)} KB"
+        human = budget.human(r.get("size", 0))
         if r.get("error"):
             name, error = r["name"], r["error"]
             # a sentence about the file has its name already
@@ -704,6 +697,13 @@ def render(cfg, records, show_images=True):
         else:
             chips.append(f'`{r["name"]}` ({human})')
     st.caption(" · ".join(chips))
+    for said in filter(None, map(budget.notice, records)):
+        st.warning(said, icon=":material/content_cut:")
+
+
+def read(files):
+    """Uploaded files as records; nothing is stored yet."""
+    return [extract(f.name, f.read()) for f in files or []]
 
 
 def prepare(files, cfg, user, session_id):
@@ -712,7 +712,7 @@ def prepare(files, cfg, user, session_id):
     Returns (records, error) — `error` describes a storage problem only; the
     records are usable either way.
     """
-    records = [extract(f.name, f.read()) for f in files or []]
+    records = read(files)
     if not records:
         return [], None
     return records, store(cfg, user, session_id, records)

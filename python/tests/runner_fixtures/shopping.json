@@ -1,0 +1,43 @@
+{
+ "method": "httpx",
+ "parsed_from": "html",
+ "url": "https://www.canadacomputers.com/en/search?s=rtx+4060+ti",
+ "count": 4,
+ "ads": [
+  {
+   "title": "ASUS Dual GeForce RTX 4060 Ti 16GB GDDR6",
+   "price": 399.99,
+   "gb": null,
+   "id": "501",
+   "url": "https://www.canadacomputers.com/en/p/501/asus-rtx4060ti-16g.html"
+  },
+  {
+   "title": "MSI GeForce RTX 4060 Ti 8GB Ventus",
+   "price": 369.0,
+   "gb": null,
+   "id": "502",
+   "url": "https://www.canadacomputers.com/en/p/502/msi-rtx4060ti-8g.html"
+  },
+  {
+   "title": "Gigabyte GeForce RTX 4060 Ti 16GB Eagle OC",
+   "price": 689.99,
+   "gb": null,
+   "id": "503",
+   "url": "https://www.canadacomputers.com/en/p/503/gigabyte-rtx4060ti-16g.html"
+  },
+  {
+   "title": "Thermal paste 4 g",
+   "price": 9.99,
+   "gb": null,
+   "id": "504",
+   "url": "https://www.canadacomputers.com/en/p/504/thermal-paste.html"
+  }
+ ],
+ "attempts": [
+  {
+   "tier": "httpx",
+   "status": 200,
+   "chars": 301442
+  }
+ ]
+}

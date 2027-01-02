@@ -1,0 +1,324 @@
+{
+ "shopping": [
+  {
+   "title": "GeForce RTX 3090 24GB model 00",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:100&gl=ca",
+   "price": "$3,129.99",
+   "productId": "100",
+   "position": 1
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 17",
+   "source": "Newegg.ca",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:117&gl=ca",
+   "price": "$1,529.99",
+   "productId": "117",
+   "position": 2
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 34",
+   "source": "Canada Computers",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:134&gl=ca",
+   "price": "$2,158.99",
+   "productId": "134",
+   "position": 3
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 11",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:111&gl=ca",
+   "price": "$1,307.99",
+   "productId": "111",
+   "position": 4
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 28",
+   "source": "eBay",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:128&gl=ca",
+   "price": "$1,936.99",
+   "productId": "128",
+   "position": 5
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 05",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:105&gl=ca",
+   "price": "$1,085.99",
+   "productId": "105",
+   "position": 6
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 22",
+   "source": "Best Buy Canada",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:122&gl=ca",
+   "price": "$1,714.99",
+   "productId": "122",
+   "position": 7
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 39",
+   "source": "Walmart Canada",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:139&gl=ca",
+   "price": "$2,343.99",
+   "productId": "139",
+   "position": 8
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 16",
+   "source": "Newegg.ca",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:116&gl=ca",
+   "price": "$1,492.99",
+   "productId": "116",
+   "position": 9
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 33",
+   "source": "eBay",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:133&gl=ca",
+   "price": "$2,121.99",
+   "productId": "133",
+   "position": 10
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 10",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:110&gl=ca",
+   "price": "$1,270.99",
+   "productId": "110",
+   "position": 11
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 27",
+   "source": "eBay",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:127&gl=ca",
+   "price": "$1,899.99",
+   "productId": "127",
+   "position": 12
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 04",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:104&gl=ca",
+   "price": "$1,048.99",
+   "productId": "104",
+   "position": 13
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 21",
+   "source": "Best Buy Canada",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:121&gl=ca",
+   "price": "$1,677.99",
+   "productId": "121",
+   "position": 14
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 38",
+   "source": "Walmart Canada",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:138&gl=ca",
+   "price": "$2,306.99",
+   "productId": "138",
+   "position": 15
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 15",
+   "source": "Newegg.ca",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:115&gl=ca",
+   "price": "$1,455.99",
+   "productId": "115",
+   "position": 16
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 32",
+   "source": "eBay",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:132&gl=ca",
+   "price": "$2,084.99",
+   "productId": "132",
+   "position": 17
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 09",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:109&gl=ca",
+   "price": "$1,233.99",
+   "productId": "109",
+   "position": 18
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 26",
+   "source": "eBay",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:126&gl=ca",
+   "price": "$1,862.99",
+   "productId": "126",
+   "position": 19
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 03",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:103&gl=ca",
+   "price": "$1,011.99",
+   "productId": "103",
+   "position": 20
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 20",
+   "source": "Best Buy Canada",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:120&gl=ca",
+   "price": "$1,640.99",
+   "productId": "120",
+   "position": 21
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 37",
+   "source": "Walmart Canada",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:137&gl=ca",
+   "price": "$2,269.99",
+   "productId": "137",
+   "position": 22
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 14",
+   "source": "Newegg.ca",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:114&gl=ca",
+   "price": "$1,418.99",
+   "productId": "114",
+   "position": 23
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 31",
+   "source": "eBay",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:131&gl=ca",
+   "price": "$2,047.99",
+   "productId": "131",
+   "position": 24
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 08",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:108&gl=ca",
+   "price": "$1,196.99",
+   "productId": "108",
+   "position": 25
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 25",
+   "source": "eBay",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:125&gl=ca",
+   "price": "$1,825.99",
+   "productId": "125",
+   "position": 26
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 02",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:102&gl=ca",
+   "price": "$974.99",
+   "productId": "102",
+   "position": 27
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 19",
+   "source": "Newegg.ca",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:119&gl=ca",
+   "price": "$1,603.99",
+   "productId": "119",
+   "position": 28
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 36",
+   "source": "Canada Computers",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:136&gl=ca",
+   "price": "$2,232.99",
+   "productId": "136",
+   "position": 29
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 13",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:113&gl=ca",
+   "price": "$1,381.99",
+   "productId": "113",
+   "position": 30
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 30",
+   "source": "eBay",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:130&gl=ca",
+   "price": "$2,010.99",
+   "productId": "130",
+   "position": 31
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 07",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:107&gl=ca",
+   "price": "$1,159.99",
+   "productId": "107",
+   "position": 32
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 24",
+   "source": "Best Buy Canada",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:124&gl=ca",
+   "price": "$1,788.99",
+   "productId": "124",
+   "position": 33
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 01",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:101&gl=ca",
+   "price": "$937.99",
+   "productId": "101",
+   "position": 34
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 18",
+   "source": "Newegg.ca",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:118&gl=ca",
+   "price": "$1,566.99",
+   "productId": "118",
+   "position": 35
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 35",
+   "source": "Canada Computers",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:135&gl=ca",
+   "price": "$2,195.99",
+   "productId": "135",
+   "position": 36
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 12",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:112&gl=ca",
+   "price": "$1,344.99",
+   "productId": "112",
+   "position": 37
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 29",
+   "source": "eBay",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:129&gl=ca",
+   "price": "$1,973.99",
+   "productId": "129",
+   "position": 38
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 06",
+   "source": "Amazon CA",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:106&gl=ca",
+   "price": "$1,122.99",
+   "productId": "106",
+   "position": 39
+  },
+  {
+   "title": "GeForce RTX 3090 24GB model 23",
+   "source": "Best Buy Canada",
+   "link": "https://www.google.com/search?ibp=oshop&q=rtx+3090&prds=catalogid:123&gl=ca",
+   "price": "$1,751.99",
+   "productId": "123",
+   "position": 40
+  }
+ ]
+}

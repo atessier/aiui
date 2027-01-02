@@ -41,12 +41,13 @@ past the point of answering.
 
 from __future__ import annotations
 
+import json
 import re
 import time
-from datetime import date
 
 import mcp_tools
 import shopping
+import times
 import web_search
 
 MAX_TOOL_ROUNDS = 8             # not counting those that only read pages: ReadBudget ends them
@@ -223,11 +224,11 @@ class MarkupStripper:
 
 def system_prompt(base: str, tools_on: bool, today=None, context: int | None = None,
                   shops: bool = False) -> str:
-    """The system message. With tools on it carries today's date — the server's
-    local date — and the line that a tool result beats training knowledge."""
+    """The system message. With tools on it carries today's date, in the user's
+    time zone, and the line that a tool result beats training knowledge."""
     if not tools_on:
         return base
-    day = (today or date.today()).isoformat()
+    day = (today or times.today()).isoformat()
     return f"{base}\n\nToday's date is {day}. " + TOOLS_PROMPT.format(
         reads=read_limit(context), failures=FAILURES, per_host=FAILURES_PER_HOST) + (
         f" {shopping.FIRST}" if shops else "")
@@ -334,6 +335,27 @@ def speed_summary(round_stats, first_word, t0, now, requests):
     return out
 
 
+class EngineRefused(Exception):
+    """The engine's own error, that came where a stream was asked for. `body` is its error
+    object, as openai.APIStatusError has it."""
+
+    def __init__(self, body):
+        self.body = body if isinstance(body, dict) else {}
+        super().__init__(str(self.body.get("message") or "the engine refused the request"))
+
+
+def refuse_if_not_a_stream(raw):
+    """rig-gateway (v1.0.1) passes an engine's 400 on under a 200, as the JSON it is. The
+    OpenAI client finds no event in it, and the page would show an empty answer."""
+    try:
+        if not str(raw.headers.get("Content-Type") or "").lower().startswith("application/json"):
+            return
+        body = json.loads(raw.http_response.read())
+    except Exception:
+        return
+    raise EngineRefused(body.get("error") if isinstance(body, dict) else None)
+
+
 def run_answer(client, model: str, messages: list, temperature: float = 0.3,
                tools_enabled: bool = True, max_rounds: int = MAX_TOOL_ROUNDS,
                toolset=None, execute_fn=None, clock=time.monotonic,
@@ -402,7 +424,12 @@ def run_answer(client, model: str, messages: list, temperature: float = 0.3,
             conversation.append({"role": "user", "content": FINAL_INSTRUCTION})
         # The gateway names the answering machine in X-Rig-Machine on every
         # reply; the last round that said it is the one that counts.
-        raw = client.chat.completions.with_raw_response.create(**kwargs)
+        try:
+            raw = client.chat.completions.with_raw_response.create(**kwargs)
+            refuse_if_not_a_stream(raw)
+        except Exception as e:
+            e.tools_ran = len(steps)    # sending it all again would run them again
+            raise
         requests += 1
         try:
             said = str(raw.headers.get("X-Rig-Machine") or "")

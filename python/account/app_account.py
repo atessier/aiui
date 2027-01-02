@@ -17,12 +17,16 @@ import streamlit as st
 # of hub.py, but not when the file is run on its own.
 PY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PY)
+import account_home
+import agents_store
 import attachments
 import dev_local
 import export_chats
+import goto_section
 import session_cache
 import session_store
 import theme
+import times
 import ui_mode
 import unlock
 import vault
@@ -56,6 +60,44 @@ def who_you_are():
                    ". The administrator can technically read them until encryption is enabled."))
 
 
+# --- the time zone --------------------------------------------------------------
+
+ZONE_KEY = f"{APP_ID}_zone"
+BROWSERS = "browser"            # the choice that is no zone: whatever the browser says
+
+
+def zone_chosen():
+    """A callback: keep it, and let the agents' schedules follow."""
+    client, _ = session_cache.fs_client(_cfg)
+    asked = st.session_state[ZONE_KEY]
+    try:
+        name = times.choose(client, USER_EMAIL, None if asked == BROWSERS else asked)
+    except Exception as e:
+        st.session_state.pop(ZONE_KEY)      # it shows what is so
+        st.session_state[RESULT_KEY] = (False, f"Your time zone could not be saved: {e}")
+        return
+    moved = failed = 0
+    if client is not None:          # also if it is the same: what could not follow last time does now
+        try:
+            moved, failed = agents_store.follow_zone(client, USER_EMAIL, agents_store.keys(_cfg), name)
+        except Exception as e:
+            print(f"[aiui:agents] zone: {type(e).__name__}", flush=True)
+            failed = 1
+    st.session_state[RESULT_KEY] = (not failed, f"Times are now shown in {name.replace('_', ' ')}."
+                                    + (f" The schedule of {plural(moved, 'agent')} follows it." if moved else "")
+                                    + (" The schedule of some agents could not be changed: choose the zone again." if failed else ""))
+
+
+def time_zone():
+    st.subheader("Time zone")
+    st.session_state.setdefault(ZONE_KEY, times.mine() if times.chosen() else BROWSERS)
+    st.selectbox("Times are shown in", [BROWSERS, *times.names()], key=ZONE_KEY, on_change=zone_chosen,
+                 help="When you choose another, the schedules of your agents follow it.",
+                 format_func=lambda n: f"This browser's zone ({(times.of_browser() or times.TZ).replace('_', ' ')})"
+                 if n == BROWSERS else n.replace("_", " "))
+    st.markdown(f"It is {times.tagged(times.now())} there.", unsafe_allow_html=True)
+
+
 # --- your chats --------------------------------------------------------------
 
 RESULT_KEY = f"{APP_ID}_result"     # (ok, sentence) of the last action, for one rerun
@@ -78,10 +120,6 @@ def done(ok, sentence):
 
 def plural(n, noun):
     return f"{n} {noun}{'' if n == 1 else 's'}"
-
-
-def fmt_updated(iso):
-    return f"{iso[:10]} {iso[11:16]} UTC" if len(iso) >= 16 else "—"
 
 
 def delete(client, chats):
@@ -184,7 +222,7 @@ def row(client, c):
     else:
         # st.text: a title is whatever was typed, not markdown to render
         cols[1].text(c["title"])
-    cols[2].text(fmt_updated(c["updated_at"]))
+    cols[2].markdown(times.tagged(c["updated_at"]), unsafe_allow_html=True)
     cols[3].text(str(c["messages"]) if c["readable"] else "—")
     actions = cols[4].container(horizontal=True, horizontal_alignment="right", gap="xxsmall",
                                 key=f"{APP_ID}_actions_{ref}")
@@ -370,7 +408,9 @@ def rows(client, chats, shown_key, suffix):
 
 def delete_all_chats():
     st.subheader("Delete all my chats")
-    st.markdown("This permanently deletes all your chats and attached files. Usage counts "
+    client, err = session_cache.fs_client(_cfg)
+    agents = unlock.also_agents(client, USER_EMAIL) if client else ""
+    st.markdown(f"This permanently deletes all your chats and attached files{agents}. Usage counts "
                 "used for limits are kept, without any message content. "
                 "Your encryption key goes with them, and you get a new one. "
                 "[Download first](#your-chats)")
@@ -382,12 +422,12 @@ def delete_all_chats():
     if typed.strip() != "DELETE":
         st.warning("Nothing was deleted: type DELETE, in capitals, to confirm.")
         return
-    client, err = session_cache.fs_client(_cfg)
     if client is None:
         done(False, f"Nothing was deleted: {err}")
     unlock.wipe(_cfg, client, USER_EMAIL)
 
 
+times.settle(session_cache.fs_client(_cfg)[0], USER_EMAIL)
 st.title("Account")
 _result = st.session_state.pop(RESULT_KEY, None)
 if _result:
@@ -398,13 +438,18 @@ with st.container(key="aiui_account"):
     st.divider()
     if encryption_key.render(USER_EMAIL, _cfg):
         st.divider()
-    if api_keys.render(USER_EMAIL, _cfg):
-        st.divider()
+    time_zone()
+    st.divider()
+    with st.container(key=f"{APP_ID}_api_keys"):
+        if api_keys.render(USER_EMAIL, _cfg):
+            st.divider()
     your_chats()
     st.divider()
     delete_all_chats()
     st.divider()
     theme.version_line("page")
+if st.query_params.get(account_home.SECTION) == account_home.API_KEYS[account_home.SECTION]:
+    goto_section.show(f"{APP_ID}_api_keys")
 
 with st.sidebar:
     if not session_store.running_as_page():

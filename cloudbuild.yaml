@@ -44,7 +44,7 @@ steps:
         # Not "@": every address has one.
         OWNERS=$(echo "$_OWNERS" | tr ' ' ',')
 
-        # The Serper key and the OAuth/auth secrets are read from Secret
+        # The Serper key, the agents' key and the OAuth/auth secrets are read from Secret
         # Manager at runtime like the other credentials, so only the secret's
         # NAME is passed here. A missing secret just disables that feature —
         # the deploy still works.
@@ -81,7 +81,7 @@ steps:
             --cpu 1 \
             --depends-on tailscale \
             --set-secrets "AIUI_GATEWAY_KEY=$_GATEWAY_KEY_SECRET:latest,AIUI_GATEWAY_ADMIN_TOKEN=$_GATEWAY_ADMIN_TOKEN_SECRET:latest,AIUI_GATEWAY_OWNER_KEY=$_GATEWAY_OWNER_SECRET:latest" \
-            --set-env-vars "^;^GCP_PROJECT=$_TARGET_PROJECT;AIUI_GATEWAY_URL=$_GATEWAY_URL;AIUI_GATEWAY_ADMIN_URL=$_GATEWAY_ADMIN_URL;AIUI_MCP_URL=$_MCP_URL;AIUI_RIG_PROXY=$_RIG_PROXY;AIUI_OWNERS=$$OWNERS;SECRET_AUTH=$_SECRET_AUTH;SECRET_ALLOWED_EMAILS=$_SECRET_ALLOWED_EMAILS;SECRET_SERPER_KEY=$_SERPER_SECRET;GCS_BUCKET=$_GCS_BUCKET;AIUI_STORED_IN=$_STORED_IN;AIUI_COMMIT=$SHORT_SHA" \
+            --set-env-vars "^;^GCP_PROJECT=$_TARGET_PROJECT;AIUI_GATEWAY_URL=$_GATEWAY_URL;AIUI_GATEWAY_ADMIN_URL=$_GATEWAY_ADMIN_URL;AIUI_MCP_URL=$_MCP_URL;AIUI_RIG_PROXY=$_RIG_PROXY;AIUI_OWNERS=$$OWNERS;SECRET_AUTH=$_SECRET_AUTH;SECRET_ALLOWED_EMAILS=$_SECRET_ALLOWED_EMAILS;SECRET_SERPER_KEY=$_SERPER_SECRET;SECRET_AGENT_KEY=$_AGENT_SECRET;GCS_BUCKET=$_GCS_BUCKET;AIUI_STORED_IN=$_STORED_IN;AIUI_COMMIT=$SHORT_SHA" \
           --container tailscale \
             --image "$_TS_IMAGE" \
             --memory 128Mi \
@@ -138,6 +138,9 @@ substitutions:
   _SECRET_AUTH: auth_genchat
   _SECRET_ALLOWED_EMAILS: auth_allowemail
   _SERPER_SECRET: aiui-serper-key
+  # The key that the agents' briefs are encrypted with. Without it the Agents page
+  # says that agents are not enabled.
+  _AGENT_SECRET: aiui-agent-key
   # Bucket holding chat attachments (see python/attachments.py). Empty by
   # default: each trigger sets its own project's bucket. Left empty, images
   # live in the browser session only — nothing else breaks.

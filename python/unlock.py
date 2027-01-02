@@ -17,6 +17,7 @@ import time
 
 import streamlit as st
 
+import agents_store
 import attachments
 import idle
 import session_cache
@@ -244,10 +245,20 @@ def lost_key(cfg, client, user, first=None):
         _start_over(cfg, client, user)
 
 
+def also_agents(client, user):
+    """", and your 2 agents with all their results", for what is about to be deleted;
+    nothing if there are none."""
+    try:
+        agents = agents_store.count(client, user)
+    except Exception:
+        return ", and all your agents with their results"
+    return f", and your {_plural(agents, 'agent')} with all results" if agents else ""
+
+
 def _start_over(cfg, client, user):
     """The key is gone: delete what it protected, and make a new one."""
     st.warning("Nobody can recover a lost key, and starting over permanently deletes all your "
-               "saved chats and files.")
+               f"saved chats and files{also_agents(client, user)}.")
     with st.form("vault_start_over", border=False, clear_on_submit=True):
         typed = st.text_input("Type DELETE to confirm", key="vault_typed", autocomplete="off")
         asked = st.form_submit_button("Delete everything and start over", key="vault_start_over_go")
@@ -270,6 +281,14 @@ def wipe(cfg, client, user):
             st.error(f"Nothing was deleted: {e}")
             return
         ok, text = attachments.delete_all_chats(cfg, client, user)
+        agents, errors = agents_store.delete_all(client, user)
+    agents_store.forget_unread()
+    if agents:
+        text += f" Deleted {_plural(agents, 'agent')}."
+    if errors:
+        ok = False
+        text += (" Some agents may be left; delete them on the Agents page: "
+                 + "; ".join(errors[:3]))
     session_cache.invalidate()
     if not ok:
         text += " (On the Account page, once you have a new key.)"

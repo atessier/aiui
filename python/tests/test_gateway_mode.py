@@ -44,19 +44,19 @@ REPLY = "mock reply from the gateway"
 CATALOG = {"machines": [
     {"name": "main", "has_rig_switch": True, "auto_switch": True, "models": [
         {"id": "main/strata", "engine": "strata", "label": "Strata (mock)",
-         "state": "active", "uncensored": False, "family": None, "vision": False},
+         "state": "active", "restricted": False, "family": None, "vision": False},
         {"id": "main/vlm", "engine": "llama.cpp", "label": "Vision model (mock)",
-         "state": "inactive", "uncensored": False, "family": None, "vision": True},
+         "state": "inactive", "restricted": False, "family": None, "vision": True},
         {"id": "main/qwen4-vl", "engine": "llama.cpp", "label": "Family member (mock)",
-         "state": "inactive", "uncensored": False, "family": "qwen4-vl", "vision": True},
+         "state": "inactive", "restricted": False, "family": "qwen4-vl", "vision": True},
         {"id": "main/qwen4-blind", "engine": "llama.cpp", "label": "Blind member (mock)",
-         "state": "active", "uncensored": False, "family": "qwen4-blind", "vision": False},
+         "state": "active", "restricted": False, "family": "qwen4-blind", "vision": False},
      ],
         "families": ["qwen4-vl", "qwen4-blind"],
         "family_vision": {"qwen4-vl": True, "qwen4-blind": False}},
     {"name": "rig2", "has_rig_switch": True, "auto_switch": True, "models": [
         {"id": "rig2/llama-qwen4", "engine": "llama.cpp", "label": "Qwen4-35B (mock)",
-         "state": "active", "uncensored": False, "family": None, "vision": True},
+         "state": "active", "restricted": False, "family": None, "vision": True},
      ],
         "families": [], "family_vision": {}},
 ]}

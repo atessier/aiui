@@ -71,6 +71,9 @@ class FakeFirestoreModule:
             def batch(self):
                 return Batch(outer)
 
+            def get_all(self, references):
+                return [ref.get() for ref in references]
+
         class Batch:
             """All or nothing, with Firestore's limits for one commit."""
 
@@ -108,9 +111,11 @@ class FakeFirestoreModule:
                     raise
 
         class Collection:
-            def __init__(self, store, name, filters=(), order=None, most=None):
+            def __init__(self, store, name, filters=(), order=None, most=None,
+                         skip=0):
                 self.store, self.name = store, name
                 self.filters, self.order, self.most = list(filters), order, most
+                self.skip = skip
 
             def _but(self, **more):         # a query does not change: this is another
                 return Collection(**{**vars(self), **more})
@@ -124,6 +129,9 @@ class FakeFirestoreModule:
             def limit(self, n):
                 return self._but(most=n)
 
+            def offset(self, n):
+                return self._but(skip=n)
+
             def _needs_index(self):
                 """As Firestore: an owner and an order need a composite index, which
                 is there if the repo's index file has it."""
@@ -133,6 +141,10 @@ class FakeFirestoreModule:
                     if (self.name, want) not in self.store.indexes:
                         raise FailedPrecondition("The query requires an index. You can create "
                                                  "it here: https://console…")
+
+            def count(self, alias=None):
+                found = self.stream()
+                return SimpleNamespace(get=lambda: [[SimpleNamespace(alias=alias, value=len(found))]])
 
             def stream(self):
                 self._needs_index()
@@ -145,9 +157,10 @@ class FakeFirestoreModule:
                     field, direction = self.order
                     found = sorted((x for x in found if field in x[1]),
                                    key=lambda x: x[1][field], reverse=direction == "DESCENDING")
-                found = found[:self.most]
+                found = found[self.skip:][:self.most]
                 self.store.read += len(found)
                 return [SimpleNamespace(id=did, to_dict=lambda d=data: dict(d),
+                                        update_time=self.store.times.get((self.name, did), 0),
                                         reference=Document(self.store, self.name, did))
                         for did, data in found]
 
@@ -182,7 +195,10 @@ class FakeFirestoreModule:
                 self.store.times[key] = self.store.times.get(key, 0) + 1
 
             def set(self, data, merge=False):
-                self._write({**((self._found() or {}) if merge else {}), **data})
+                # a merge goes into maps, as the real one does: other prefs stay
+                old = (self._found() or {}) if merge else {}
+                self._write({**old, **{k: {**old[k], **v} if isinstance(v, dict) and isinstance(
+                    old.get(k), dict) else v for k, v in data.items()}})
 
             def create(self, data):
                 if self._found() is not None:
@@ -291,6 +307,7 @@ def install_fake(monkeypatch):
     monkeypatch.setenv("AIUI_DEV_LOCAL", "1")
     monkeypatch.setenv("AIUI_DEV_EMAIL", "dev@example.invalid")
     st.cache_resource.clear()
+    st.cache_data.clear()
     session_cache.invalidate()
     del session_cache.TIMINGS[:]
     yield fake

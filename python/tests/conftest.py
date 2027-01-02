@@ -15,7 +15,19 @@ import live_guard       # noqa: E402
 
 live_guard.install()
 
+# Where rig-gateway's source is, for test_gateway_rules.py and test_keys_page.py. gateway_rules.py reads it once, when it
+# is first imported, so its own variable is set here, before any test file is.
+if os.environ.get("RIG_GATEWAY_DIR", "").strip():
+    os.environ["AIUI_RIG_GATEWAY_DIR"] = os.path.abspath(os.path.expanduser(os.environ["RIG_GATEWAY_DIR"].strip()))
+
 TEST_OWNER_KEY = b"an owner key for the tests only"
+
+
+def as_read(text):
+    """What is read of a text with times in it: without the elements that name their zone on hover."""
+    import html
+    import re
+    return html.unescape(re.sub(r"</?span[^>]*>", "", str(text)))
 
 
 def owned(email):

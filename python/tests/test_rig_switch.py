@@ -64,7 +64,7 @@ def test_target_for_label_maps_backends():
     assert rig_switch.target_for_label("strata") == "strata"
     assert rig_switch.target_for_label("strata-local", "http://127.0.0.1:8096/v1") == "strata"
     assert rig_switch.target_for_label("qwen", "http://100.0.0.1:8090/v1") == "qwen"
-    assert rig_switch.target_for_label("uncensored v6") == "unc"
+    assert rig_switch.target_for_label("restricted v6") == "unc"
     assert rig_switch.target_for_label("rig2", "http://100.0.0.2:8080/v1") is None
 
 
@@ -283,7 +283,8 @@ def test_no_force_in_signature_or_body(monkeypatch):
 def test_refusal_view_hold_formats_running_and_until():
     until = time.time() + 540
     view = rig_switch.refusal_view({"error": "hold", "until": until, "running": "strata"})
-    hhmm = time.strftime("%H:%M", time.localtime(until))
+    at = time.localtime(until)
+    hhmm = f"{at.tm_hour}:{at.tm_min:02}"              # 9:51, not 09:51
     assert view["error"] == "hold"
     assert view["message"] == f"running strata until {hhmm}"
     assert view["running"] == "strata" and view["until"] == until
@@ -360,7 +361,7 @@ def test_do_switch_refusal_with_unparseable_body(monkeypatch):
     assert out["code"] == 409 and out["refused"]["error"] == "refused"
 
 
-# --- is_owner / is_uncensored / can_auto_switch ------------------------------
+# --- is_owner / is_restricted / can_auto_switch ------------------------------
 
 def test_is_owner_case_insensitive(monkeypatch):
     monkeypatch.setenv("RIG_SWITCH_OWNERS", "owner@x.com")
@@ -370,46 +371,46 @@ def test_is_owner_case_insensitive(monkeypatch):
     assert rig_switch.is_owner("owner@x.com", {}) is False
 
 
-def test_uncensored_patterns_default():
-    assert rig_switch.uncensored_patterns({}) == ["uncensored", "abliterated", "heretic", "unc"]
+def test_restricted_patterns_default():
+    assert rig_switch.restricted_patterns({}) == ["restricted", "abliterated", "heretic", "unc"]
 
 
-def test_is_uncensored_by_model_id():
+def test_is_restricted_by_model_id():
     # Matched on the model id only — not on labels or URLs.
-    assert rig_switch.is_uncensored("qwen3.6-uncensored-v6") is True
-    assert rig_switch.is_uncensored("abliterated-mixtral") is True
-    assert rig_switch.is_uncensored("heretic-llama-9b") is True
-    assert rig_switch.is_uncensored("UNC-uncensored") is True  # case-insensitive
-    assert rig_switch.is_uncensored("qwen4-clean") is False
-    assert rig_switch.is_uncensored(None) is False
+    assert rig_switch.is_restricted("qwen3.6-restricted-v6") is True
+    assert rig_switch.is_restricted("abliterated-mixtral") is True
+    assert rig_switch.is_restricted("heretic-llama-9b") is True
+    assert rig_switch.is_restricted("UNC-restricted") is True  # case-insensitive
+    assert rig_switch.is_restricted("qwen4-clean") is False
+    assert rig_switch.is_restricted(None) is False
     # A clean label/url says nothing: classification is by model id only.
-    assert rig_switch.is_uncensored("qwen4", {"label": "strata"}) is False
+    assert rig_switch.is_restricted("qwen4", {"label": "strata"}) is False
 
 
-def test_uncensored_patterns_env_and_cfg_override(monkeypatch):
+def test_restricted_patterns_env_and_cfg_override(monkeypatch):
     monkeypatch.setenv("RIG_SWITCH_UNC_PATTERNS", "dolphin, evil")
-    assert rig_switch.uncensored_patterns({}) == ["dolphin", "evil"]
-    assert rig_switch.is_uncensored("dolphin-mixtral") is True
-    assert rig_switch.is_uncensored("heretic-mixtral") is False  # defaults replaced
-    monkeypatch.setenv("RIG_SWITCH_UNC_PATTERNS", '["grok-uncensored", ""]')
-    assert rig_switch.uncensored_patterns({}) == ["grok-uncensored"]  # JSON list, empties dropped
+    assert rig_switch.restricted_patterns({}) == ["dolphin", "evil"]
+    assert rig_switch.is_restricted("dolphin-mixtral") is True
+    assert rig_switch.is_restricted("heretic-mixtral") is False  # defaults replaced
+    monkeypatch.setenv("RIG_SWITCH_UNC_PATTERNS", '["grok-restricted", ""]')
+    assert rig_switch.restricted_patterns({}) == ["grok-restricted"]  # JSON list, empties dropped
     monkeypatch.delenv("RIG_SWITCH_UNC_PATTERNS")
-    assert rig_switch.is_uncensored("mixtral-spicy", {"rig_switch_unc_patterns": ["spicy"]}) is True
+    assert rig_switch.is_restricted("mixtral-spicy", {"rig_switch_unc_patterns": ["spicy"]}) is True
     # Empty/blank overrides fall back to the defaults, not to nothing.
     monkeypatch.setenv("RIG_SWITCH_UNC_PATTERNS", " , ")
-    assert rig_switch.uncensored_patterns({}) == list(rig_switch.DEFAULT_UNC_PATTERNS)
+    assert rig_switch.restricted_patterns({}) == list(rig_switch.DEFAULT_UNC_PATTERNS)
 
 
-def test_models_uncensored_for_backend_rows():
+def test_models_restricted_for_backend_rows():
     # rig2-style: clean label/url, but the served model ids give it away.
     row = {"label": "rig2", "url": "http://100.0.0.1:8080/v1",
            "models": ["qwen3.6-heretic", "qwen3.6-clean"]}
-    assert rig_switch.models_uncensored(row["models"]) is True
+    assert rig_switch.models_restricted(row["models"]) is True
     clean = {"label": "strata", "url": "http://127.0.0.1:8096/v1",
              "models": ["qwen4-ud-q4"]}
-    assert rig_switch.models_uncensored(clean["models"]) is False
-    assert rig_switch.models_uncensored([]) is False
-    assert rig_switch.models_uncensored(None) is False
+    assert rig_switch.models_restricted(clean["models"]) is False
+    assert rig_switch.models_restricted([]) is False
+    assert rig_switch.models_restricted(None) is False
 
 
 def test_can_auto_switch_needs_token_and_guard(monkeypatch):
@@ -444,7 +445,7 @@ def test_current_none_when_status_fails(monkeypatch):
 CAT = {"machine": "rig2", "engines": ["llama.cpp"],
        "models": [{"id": "llama-qwen4", "label": "Qwen4 35B", "engine": "llama.cpp",
                     "unit": "llama-qwen4", "port": 8080, "is_chat": True,
-                    "uncensored": False, "state": "inactive"}]}
+                    "restricted": False, "state": "inactive"}]}
 
 TEX_INST = {"name": "rig2", "url": "http://127.0.0.1:8606",
             "token_env": "RIG_SWITCH_TOKEN_TEX"}
